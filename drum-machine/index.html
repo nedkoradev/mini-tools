@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#17232c"><title>Моите барабани – v1.1</title>
+<html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#17232c"><title>Моите барабани – v1.1.1</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101920;color:#eef3f6}*{box-sizing:border-box}body{margin:0;min-width:320px;background:radial-gradient(ellipse at 50% 25%,#263c46,#101920 72%);min-height:100vh}main{max-width:1120px;margin:auto;padding:14px 20px 20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(1.4rem,3vw,2.1rem);margin:0;letter-spacing:-.04em}small{font-size:.7rem;font-weight:500;color:#a6bbc5;letter-spacing:0}.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.controls button{font:inherit;font-size:.8rem;color:inherit;background:#25343e;border:1px solid #536775;border-radius:8px;padding:8px 10px;cursor:pointer}.controls label{font-size:.8rem;display:flex;align-items:center;gap:5px}.controls input{width:85px;accent-color:#66d7bf}.count{font-size:.82rem;color:#c3d2db}.count strong{font-size:1.35rem;color:#fff;font-variant-numeric:tabular-nums}.stage{margin-top:8px;border:1px solid #51616a;border-radius:16px;background:radial-gradient(ellipse at 50% 40%,#4a5d64,#202c34 76%);overflow:hidden}.stage svg{display:block;width:100%;height:auto;max-height:58vh;touch-action:manipulation;user-select:none}.instrument{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}.instrument:hover .moving,.instrument:focus-visible .moving{filter:brightness(1.12)}.moving{transform-box:fill-box;transform-origin:center}.instrument.hit.drum .moving{animation:head .26s ease-out}.instrument.hit.cymbal .moving{animation:wobble .55s ease-out}.instrument.hit.kick .moving{animation:head .32s ease-out}.pulse{opacity:0;pointer-events:none}.hit .pulse{animation:pulse .38s ease-out}.drum-label,.drum-sub,.cym-label{pointer-events:none;text-anchor:middle;fill:#23333a;font-weight:750;font-size:19px}.drum-sub{font-size:13px;font-weight:600}.cym-label{fill:#4c351a;font-size:19px}.kick text{fill:#e2edf0}.keyboard{margin:10px auto 0;max-width:850px;display:grid;gap:5px}.key-row{display:flex;gap:5px;justify-content:center}.key{width:7.3%;min-width:0;height:clamp(26px,4.2vh,38px);padding:0;border:1px solid #ffffff44;border-bottom:3px solid #0006;border-radius:6px;color:#15232b;background:var(--accent);font:700 clamp(10px,1.8vw,15px) system-ui;cursor:pointer;touch-action:manipulation}.key.pressed,.key:active{filter:brightness(1.45);transform:translateY(2px);box-shadow:0 0 10px var(--accent)}.row-4 .key{width:42%}.legend{display:flex;gap:7px 15px;flex-wrap:wrap;justify-content:center;color:#cbd6db;font-size:12px;margin:9px auto 0}.legend-item{display:flex;align-items:center;gap:5px}.legend i{width:10px;height:10px;border-radius:3px;background:var(--accent)}.tip{text-align:center;color:#a9bdc7;font-size:.8rem;margin:6px 0 0}#status{color:#ffd49f;text-align:center;font-size:.8rem;margin:0}button:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:2px}@keyframes head{0%{transform:scale(.94);filter:brightness(1.55)}45%{transform:scale(1.045);filter:brightness(1.2)}100%{transform:scale(1)}}@keyframes wobble{0%{transform:rotate(-5deg) scaleY(.93);filter:brightness(1.4)}20%{transform:rotate(5deg) scaleY(1.05)}40%{transform:rotate(-3deg) scaleY(.97)}65%{transform:rotate(2deg)}85%{transform:rotate(-1deg)}100%{transform:rotate(0)}}@keyframes pulse{0%{opacity:1}100%{opacity:0}}@media(max-width:600px){main{padding:10px 8px}header{gap:6px}.controls{gap:6px}.controls button{padding:6px;font-size:.72rem}.stage svg{max-height:none}.key-row{gap:3px}.legend{gap:4px 9px;font-size:10px}.tip{font-size:11px}}@media(prefers-reduced-motion:reduce){.instrument.hit .moving{animation:none!important;filter:brightness(1.35)}.hit .pulse{animation:none;opacity:1}}
-</style></head><body><main><header><h1>🥁 Моите барабани <small>v1.1</small></h1><div class="controls"><span class="count">Удари: <strong id="count">0</strong></span><button id="reset" type="button">Нулирай</button><label>🔊 <input id="volume" type="range" min="0" max="100" value="60" aria-label="Сила на звука"></label><button id="fullscreen" type="button">Цял екран</button></div></header>
+</style></head><body><main><header><h1>🥁 Моите барабани <small>v1.1.1</small></h1><div class="controls"><span class="count">Удари: <strong id="count">0</strong></span><button id="reset" type="button">Нулирай</button><label>🔊 <input id="volume" type="range" min="0" max="100" value="60" aria-label="Сила на звука"></label><button id="fullscreen" type="button">Цял екран</button></div></header>
 <section class="stage" aria-label="Барабанна установка"><svg viewBox="0 0 1000 550" xmlns="http://www.w3.org/2000/svg" aria-label="Осем инструмента от позицията на барабаниста"><defs>
 <radialGradient id="skin" cx="38%" cy="28%"><stop stop-color="#fffef5"/><stop offset=".65" stop-color="#e6e5db"/><stop offset="1" stop-color="#a7b3b9"/></radialGradient>
 <radialGradient id="brass"><stop stop-color="#d5a545"/><stop offset=".25" stop-color="#f8e4a0"/><stop offset=".6" stop-color="#c5a04d"/><stop offset=".83" stop-color="#e6ca82"/><stop offset="1" stop-color="#987134"/></radialGradient><radialGradient id="bell"><stop stop-color="#f8e1a2"/><stop offset="1" stop-color="#a67e3d"/></radialGradient>
@@ -17,7 +17,7 @@ const keyMap={"Digit1":"crash","Digit2":"crash","Digit3":"crash","Digit4":"crash
 const instruments=new Map([...document.querySelectorAll(".instrument")].map(el=>[el.dataset.drum,el]));
 const keys=new Map([...document.querySelectorAll(".key")].map(el=>[el.dataset.code,el]));
 const countEl=document.querySelector("#count"), volume=document.querySelector("#volume"), status=document.querySelector("#status");
-let hits=0,ctx,master,noiseBuffer,unlockPromise;
+let hits=0,ctx,master,noiseBuffer;
 function ready(){
  if(!ctx){
   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error("Web Audio unavailable");
@@ -25,9 +25,9 @@ function ready(){
   const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-12;limiter.ratio.value=8;master.connect(limiter).connect(ctx.destination);
   noiseBuffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
  }
+ // Every trusted interaction may retry resume; never retain a blocked promise.
  if(ctx.state==="running")return Promise.resolve();
- if(!unlockPromise)unlockPromise=ctx.resume().finally(()=>{unlockPromise=null});
- return unlockPromise;
+ return ctx.resume();
 }
 function tone(t,from,to,dur,amp,type="sine"){
  const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+dur*.65);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(amp,t+.003);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.01);
@@ -56,11 +56,23 @@ function hit(id,code){
  if(!instruments.has(id))return;
  countEl.textContent=String(++hits);flash(instruments.get(id),"hit",650);
  if(code)flash(keys.get(code),"pressed",150);
- try{ready().then(()=>play(id)).catch(()=>status.textContent="Звукът не е достъпен. Докосни инструмент отново.");}catch(e){status.textContent="Браузърът не поддържа звука.";}
+ try{
+  const request=ready();
+  if(ctx.state==="running"){play(id);status.textContent="";}
+  else request.then(()=>{if(ctx.state==="running"){play(id);status.textContent="";}}).catch(()=>status.textContent="Звукът не е достъпен. Докосни инструмент отново.");
+ }catch(e){status.textContent="Звукът не може да бъде пуснат. Опитай отново.";} 
 }
 function wire(el,id,code){
- el.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();hit(id,code);});
- el.addEventListener("click",e=>{if(e.detail===0)hit(id,code);});
+ // Touch/pen user activation occurs on release, unlike mouse activation.
+ if(window.PointerEvent){
+  el.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button===0){e.preventDefault();hit(id,code);}});
+  el.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse"){hit(id,code);}});
+  // Physical pointer input is handled above; retain keyboard/assistive clicks.
+  el.addEventListener("click",e=>{if(e.detail===0&&!e.pointerType)hit(id,code);});
+ }else{
+  // Older touch browsers: use the same trusted click path as the original release.
+  el.addEventListener("click",()=>hit(id,code));
+ }
  if(el.classList.contains("instrument"))el.addEventListener("keydown",e=>{if(e.code==="Enter"){e.preventDefault();if(!e.repeat)hit(id);}});
 }
 instruments.forEach((el,id)=>wire(el,id));keys.forEach((el,code)=>wire(el,keyMap[code],code));

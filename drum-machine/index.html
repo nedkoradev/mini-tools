@@ -1,459 +1,76 @@
 <!doctype html>
-<html lang="bg">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fff8e8">
-  <title>Моите барабани</title>
-  <style>
-    :root {
-      font-family: "Trebuchet MS", ui-rounded, system-ui, sans-serif;
-      color: #27324a;
-      background: #fff8e8;
-      font-synthesis: none;
-      text-rendering: optimizeLegibility;
-      -webkit-font-smoothing: antialiased;
-      --orange: #ff922e;
-      --blue: #45a8f4;
-      --yellow: #ffd43b;
-      --red: #ff5b61;
-    }
-    * { box-sizing: border-box; }
-    body {
-      min-width: 320px;
-      min-height: 100vh;
-      margin: 0;
-      background:
-        radial-gradient(ellipse at 8% 12%, #ffe1bb 0, transparent 26rem),
-        radial-gradient(ellipse at 92% 18%, #d9efff 0, transparent 25rem),
-        #fff8e8;
-    }
-    button { font: inherit; }
-    button:focus-visible { outline: 4px solid #27324a; outline-offset: 4px; }
-    .page { width: min(1050px, 100%); margin: 0 auto; padding: 28px 24px 52px; }
-    .top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 20px;
-      margin-bottom: 4px;
-    }
-    h1 {
-      margin: 0;
-      color: #27324a;
-      font-size: clamp(2.5rem, 7vw, 4.7rem);
-      font-weight: 1000;
-      letter-spacing: -.07em;
-      line-height: 1;
-    }
-    .counter {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-width: 118px;
-      padding: 12px 18px 10px;
-      border: 3px solid #27324a;
-      border-radius: 20px;
-      background: #fff;
-      box-shadow: 0 5px 0 #27324a;
-      transform: rotate(2deg);
-    }
-    .counter-label { font-size: .73rem; font-weight: 900; }
-    .counter-value { color: #ff5b61; font-size: 2rem; font-weight: 1000; line-height: 1.05; }
-    .subtitle { margin: 12px 0 26px; color: #56617a; font-size: clamp(1rem, 2.8vw, 1.35rem); font-weight: 750; }
-    .stage {
-      position: relative;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 20px;
-      justify-items: center;
-      align-items: center;
-      padding: 14px 0 0;
-    }
-    .drum {
-      --drum-color: #bbb;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      width: min(100%, 220px);
-      aspect-ratio: 1;
-      padding: 15px;
-      border: 8px solid #fff;
-      border-radius: 50%;
-      color: #fff;
-      background: var(--drum-color);
-      box-shadow: 0 10px 0 color-mix(in srgb, var(--drum-color), #283047 20%), 0 15px 26px #26334a22, inset 0 5px 0 #ffffff66;
-      cursor: pointer;
-      transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-    }
-    .drum:hover { filter: brightness(1.05); transform: translateY(-3px) rotate(-2deg); }
-    .drum:active, .drum.hit { transform: scale(1.1); }
-    .drum.hit {
-      z-index: 1;
-      box-shadow: 0 0 0 10px color-mix(in srgb, var(--drum-color), transparent 68%), 0 0 38px 16px color-mix(in srgb, var(--drum-color), transparent 37%), 0 10px 0 color-mix(in srgb, var(--drum-color), #283047 20%), inset 0 5px 0 #ffffff66;
-      animation: drum-hit .26s ease-out;
-    }
-    .drum-emoji { font-size: clamp(2.8rem, 7vw, 4.6rem); line-height: 1; }
-    .drum-name { font-size: clamp(1rem, 2.6vw, 1.4rem); font-weight: 1000; letter-spacing: .04em; text-shadow: 0 2px 2px #0002; }
-    .drum-key { padding: 3px 9px; border: 2px solid #ffffffa8; border-radius: 8px; background: #00000017; font-size: .8rem; font-weight: 900; }
-    .snare { --drum-color: var(--orange); grid-column: 1; }
-    .toms { --drum-color: var(--blue); grid-column: 2; }
-    .cymbals { --drum-color: #eab600; }
-    .kick { --drum-color: var(--red); grid-column: 2; width: min(82%, 190px); margin-top: 10px; }
-    .keyboard {
-      margin-top: 40px;
-      padding: clamp(18px, 4vw, 30px);
-      border: 4px solid #27324a;
-      border-radius: 28px;
-      background: #fff;
-      box-shadow: 0 9px 0 #27324a;
-    }
-    h2 { margin: 0 0 20px; text-align: center; font-size: clamp(1.35rem, 3vw, 1.8rem); font-weight: 1000; }
-    .zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    .zone {
-      --zone-color: #aaa;
-      min-width: 0;
-      padding: 14px 12px 16px;
-      border: 3px solid color-mix(in srgb, var(--zone-color), #fff 20%);
-      border-radius: 20px;
-      background: color-mix(in srgb, var(--zone-color), #fff 90%);
-      transition: box-shadow .15s ease, transform .15s ease, background .15s ease;
-    }
-    .zone.active {
-      background: color-mix(in srgb, var(--zone-color), #fff 79%);
-      box-shadow: 0 0 0 5px color-mix(in srgb, var(--zone-color), transparent 72%);
-      transform: translateY(-3px);
-    }
-    .zone.hit {
-      background: color-mix(in srgb, var(--zone-color), #fff 72%);
-      box-shadow: 0 0 0 7px color-mix(in srgb, var(--zone-color), transparent 68%), 0 0 24px color-mix(in srgb, var(--zone-color), transparent 48%);
-      transform: scale(1.025);
-    }
-    .zone-title { margin: 0 0 10px; color: color-mix(in srgb, var(--zone-color), #27324a 28%); text-align: center; font-size: .9rem; font-weight: 1000; }
-    .key-rows { display: grid; gap: 6px; justify-items: center; }
-    .key-row { display: flex; justify-content: center; gap: 5px; width: 100%; }
-    .key {
-      display: grid;
-      flex: 1 1 0;
-      place-items: center;
-      min-width: 0;
-      height: clamp(34px, 4.5vw, 43px);
-      padding: 0 3px;
-      border: 0;
-      border-bottom: 4px solid #27324a33;
-      border-radius: 8px;
-      color: #27324a;
-      background: #fff;
-      box-shadow: 0 2px 4px #27324a12;
-      font-size: clamp(.72rem, 1.8vw, .95rem);
-      font-weight: 950;
-      cursor: pointer;
-      transition: transform .1s ease, color .1s ease, background .1s ease, box-shadow .1s ease;
-      touch-action: manipulation;
-    }
-    .key:hover { transform: translateY(-2px); }
-    .key.pressed {
-      color: #fff;
-      background: var(--zone-color);
-      border-bottom-color: color-mix(in srgb, var(--zone-color), #27324a 24%);
-      box-shadow: 0 0 14px color-mix(in srgb, var(--zone-color), transparent 30%);
-      transform: translateY(2px);
-    }
-    .zone-snare { --zone-color: var(--orange); }
-    .zone-toms { --zone-color: var(--blue); }
-    .zone-cymbals { --zone-color: var(--yellow); }
-    .zone-kick { --zone-color: var(--red); margin: 18px auto 0; width: min(340px, 100%); }
-    .zone-kick .key { flex: 0 1 240px; height: 48px; }
-    .tip { margin: 24px 0 0; color: #65708a; text-align: center; font-size: .95rem; font-weight: 700; }
-    .note {
-      position: fixed;
-      z-index: 5;
-      pointer-events: none;
-      color: var(--note-color, #ff5b61);
-      font-size: 2rem;
-      font-weight: 1000;
-      animation: float-note .8s ease-out forwards;
-      text-shadow: 0 2px #fff;
-    }
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-    @keyframes drum-hit {
-      0% { transform: scale(.96); }
-      55% { transform: scale(1.13) rotate(2deg); }
-      100% { transform: scale(1.1); }
-    }
-    @keyframes float-note {
-      0% { opacity: 0; transform: translate(-50%, 0) scale(.5) rotate(-12deg); }
-      15% { opacity: 1; }
-      100% { opacity: 0; transform: translate(calc(-50% + 24px), -90px) scale(1.25) rotate(18deg); }
-    }
-    @media (max-width: 680px) {
-      .page { padding: 22px 15px 36px; }
-      .top { align-items: flex-start; }
-      .counter { min-width: 95px; padding: 9px 12px; }
-      .counter-value { font-size: 1.7rem; }
-      .subtitle { margin-bottom: 20px; }
-      .stage { gap: 12px; }
-      .drum { width: min(100%, 175px); border-width: 6px; }
-      .kick { width: min(78%, 155px); }
-      .zones { grid-template-columns: 1fr; gap: 12px; }
-      .zone { width: min(100%, 430px); margin-inline: auto; }
-      .key-row { gap: 7px; }
-      .key { height: 42px; }
-      .zone-kick { margin-top: 14px; }
-    }
-    @media (max-width: 390px) {
-      .page { padding-inline: 12px; }
-      h1 { font-size: 2.45rem; }
-      .counter { min-width: 83px; }
-      .counter-label { font-size: .65rem; }
-      .stage { gap: 8px; }
-      .drum { border-width: 5px; }
-      .drum-key { font-size: .68rem; }
-      .keyboard { padding: 16px 10px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-    }
-  </style>
-</head>
-<body>
-  <main class="page">
-    <header class="top">
-      <h1>Моите барабани</h1>
-      <div class="counter" aria-live="polite">
-        <span class="counter-label">Брой удари</span>
-        <span class="counter-value" id="hit-count">0</span>
-      </div>
-    </header>
-    <p class="subtitle">Удряй по клавиатурата и свири!</p>
-
-    <section class="stage" aria-label="Барабанни падове">
-      <button class="drum snare" type="button" data-drum="snare" aria-label="Свири на малкия барабан">
-        <span class="drum-emoji" aria-hidden="true">🥁</span><span class="drum-name">МАЛЪК БАРАБАН</span><span class="drum-key">Q</span>
-      </button>
-      <button class="drum toms" type="button" data-drum="toms" aria-label="Свири на томовете">
-        <span class="drum-emoji" aria-hidden="true">🪘</span><span class="drum-name">ТОМОВЕ</span><span class="drum-key">Y</span>
-      </button>
-      <button class="drum cymbals" type="button" data-drum="cymbals" aria-label="Свири на чинелите">
-        <span class="drum-emoji" aria-hidden="true">🔔</span><span class="drum-name">ЧИНЕЛИ</span><span class="drum-key">6</span>
-      </button>
-      <button class="drum kick" type="button" data-drum="kick" aria-label="Свири на касата">
-        <span class="drum-emoji" aria-hidden="true">🔴</span><span class="drum-name">КАСА</span><span class="drum-key">ИНТЕРВАЛ</span>
-      </button>
-    </section>
-
-    <section class="keyboard" aria-labelledby="keyboard-title">
-      <h2 id="keyboard-title">Твоята музикална клавиатура</h2>
-      <div class="zones">
-        <div class="zone zone-snare" data-zone="snare">
-          <h3 class="zone-title">🟠 МАЛЪК БАРАБАН</h3>
-          <div class="key-rows">
-            <div class="key-row"><button class="key" data-code="KeyQ">Q</button><button class="key" data-code="KeyW">W</button><button class="key" data-code="KeyE">E</button><button class="key" data-code="KeyR">R</button><button class="key" data-code="KeyT">T</button></div>
-            <div class="key-row"><button class="key" data-code="KeyA">A</button><button class="key" data-code="KeyS">S</button><button class="key" data-code="KeyD">D</button><button class="key" data-code="KeyF">F</button><button class="key" data-code="KeyG">G</button></div>
-            <div class="key-row"><button class="key" data-code="KeyZ">Z</button><button class="key" data-code="KeyX">X</button><button class="key" data-code="KeyC">C</button><button class="key" data-code="KeyV">V</button><button class="key" data-code="KeyB">B</button></div>
-          </div>
-        </div>
-        <div class="zone zone-toms" data-zone="toms">
-          <h3 class="zone-title">🔵 ТОМОВЕ</h3>
-          <div class="key-rows">
-            <div class="key-row"><button class="key" data-code="KeyY">Y</button><button class="key" data-code="KeyU">U</button><button class="key" data-code="KeyI">I</button><button class="key" data-code="KeyO">O</button><button class="key" data-code="KeyP">P</button></div>
-            <div class="key-row"><button class="key" data-code="KeyH">H</button><button class="key" data-code="KeyJ">J</button><button class="key" data-code="KeyK">K</button><button class="key" data-code="KeyL">L</button><button class="key" data-code="Semicolon">;</button></div>
-            <div class="key-row"><button class="key" data-code="KeyN">N</button><button class="key" data-code="KeyM">M</button><button class="key" data-code="Comma">,</button><button class="key" data-code="Period">.</button><button class="key" data-code="Slash">/</button></div>
-          </div>
-        </div>
-        <div class="zone zone-cymbals" data-zone="cymbals">
-          <h3 class="zone-title">🟡 ЧИНЕЛИ</h3>
-          <div class="key-rows">
-            <div class="key-row"><button class="key" data-code="Digit6">6</button><button class="key" data-code="Digit7">7</button><button class="key" data-code="Digit8">8</button><button class="key" data-code="Digit9">9</button><button class="key" data-code="Digit0">0</button></div>
-            <div class="key-row"><button class="key" data-code="Minus">-</button><button class="key" data-code="Equal">=</button><button class="key" data-code="BracketLeft">[</button><button class="key" data-code="BracketRight">]</button><button class="key" data-code="Backslash">\</button></div>
-            <div class="key-row"><button class="key" data-code="Quote">'</button><button class="key" data-code="Semicolon">;</button><button class="key" data-code="Slash">/</button></div>
-          </div>
-        </div>
-      </div>
-      <div class="zone zone-kick" data-zone="kick">
-        <h3 class="zone-title">🔴 КАСА</h3>
-        <div class="key-rows"><div class="key-row"><button class="key" data-code="Space">ИНТЕРВАЛ</button></div></div>
-      </div>
-      <p class="tip">Натисни клавиш или докосни цветен пад и създай свой ритъм! 🎵</p>
-      <p class="sr-only" id="audio-status" aria-live="assertive"></p>
-    </section>
-  </main>
-  <script>
-    (() => {
-      const drumNames = ['snare', 'toms', 'cymbals', 'kick'];
-      const drumColors = { snare: '#ff922e', toms: '#45a8f4', cymbals: '#eab600', kick: '#ff5b61' };
-      const codeToDrums = new Map();
-      const keyButtons = [...document.querySelectorAll('.key')];
-      const hitCount = document.getElementById('hit-count');
-      const status = document.getElementById('audio-status');
-      let context;
-      let noiseBuffer;
-      let hits = 0;
-      const visualTimers = new Set();
-      const pressedTimers = new Map();
-
-      keyButtons.forEach(button => {
-        const zone = button.closest('[data-zone]').dataset.zone;
-        const code = button.dataset.code;
-        if (!codeToDrums.has(code)) codeToDrums.set(code, new Set());
-        codeToDrums.get(code).add(zone);
-        button.addEventListener('click', () => hit([...codeToDrums.get(code)], button));
-      });
-
-      document.querySelectorAll('.drum').forEach(button => {
-        button.addEventListener('click', () => hit([button.dataset.drum], button));
-      });
-
-      function ensureAudio() {
-        if (!context) {
-          const AudioContext = window.AudioContext || window.webkitAudioContext;
-          if (!AudioContext) throw new Error('Този браузър не поддържа звуково възпроизвеждане.');
-          context = new AudioContext();
-          noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
-          const samples = noiseBuffer.getChannelData(0);
-          for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-        }
-        return context.resume();
-      }
-
-      function noise(time, duration, cutoff, volume, type = 'highpass') {
-        const source = context.createBufferSource();
-        const filter = context.createBiquadFilter();
-        const gain = context.createGain();
-        source.buffer = noiseBuffer;
-        filter.type = type;
-        filter.frequency.setValueAtTime(cutoff, time);
-        gain.gain.setValueAtTime(volume, time);
-        gain.gain.exponentialRampToValueAtTime(.001, time + duration);
-        source.connect(filter).connect(gain).connect(context.destination);
-        source.start(time);
-        source.stop(time + duration);
-      }
-
-      function playSound(drum, time) {
-        if (drum === 'kick') {
-          const oscillator = context.createOscillator();
-          const gain = context.createGain();
-          oscillator.type = 'sine';
-          oscillator.frequency.setValueAtTime(155, time);
-          oscillator.frequency.exponentialRampToValueAtTime(42, time + .22);
-          gain.gain.setValueAtTime(.9, time);
-          gain.gain.exponentialRampToValueAtTime(.001, time + .38);
-          oscillator.connect(gain).connect(context.destination);
-          oscillator.start(time);
-          oscillator.stop(time + .38);
-        } else if (drum === 'snare') {
-          noise(time, .2, 850, .48);
-          const oscillator = context.createOscillator();
-          const gain = context.createGain();
-          oscillator.type = 'triangle';
-          oscillator.frequency.setValueAtTime(190, time);
-          gain.gain.setValueAtTime(.32, time);
-          gain.gain.exponentialRampToValueAtTime(.001, time + .12);
-          oscillator.connect(gain).connect(context.destination);
-          oscillator.start(time);
-          oscillator.stop(time + .12);
-        } else if (drum === 'toms') {
-          const oscillator = context.createOscillator();
-          const gain = context.createGain();
-          oscillator.type = 'sine';
-          oscillator.frequency.setValueAtTime(220, time);
-          oscillator.frequency.exponentialRampToValueAtTime(95, time + .24);
-          gain.gain.setValueAtTime(.65, time);
-          gain.gain.exponentialRampToValueAtTime(.001, time + .3);
-          oscillator.connect(gain).connect(context.destination);
-          oscillator.start(time);
-          oscillator.stop(time + .3);
-        } else {
-          noise(time, .8, 5200, .38, 'highpass');
-          noise(time + .015, .62, 2800, .16, 'bandpass');
-        }
-      }
-
-      function flash(element, duration = 180) {
-        element.classList.remove('hit');
-        void element.offsetWidth;
-        element.classList.add('hit');
-        const timer = setTimeout(() => {
-          visualTimers.delete(timer);
-          element.classList.remove('hit');
-        }, duration);
-        visualTimers.add(timer);
-      }
-
-      function showNote(drum) {
-        const pad = document.querySelector(`.drum[data-drum="${drum}"]`);
-        const rect = pad.getBoundingClientRect();
-        const note = document.createElement('span');
-        note.className = 'note';
-        note.textContent = ['♪', '♫', '♬'][Math.floor(Math.random() * 3)];
-        note.style.setProperty('--note-color', drumColors[drum]);
-        note.style.left = `${rect.left + rect.width * (.3 + Math.random() * .4)}px`;
-        note.style.top = `${rect.top + rect.height * .35}px`;
-        document.body.appendChild(note);
-        setTimeout(() => note.remove(), 850);
-      }
-
-      function highlightKey(key) {
-        if (!key) return;
-        key.classList.add('pressed');
-        const previousTimer = pressedTimers.get(key);
-        if (previousTimer) clearTimeout(previousTimer);
-        const timer = setTimeout(() => {
-          key.classList.remove('pressed');
-          pressedTimers.delete(key);
-        }, 170);
-        pressedTimers.set(key, timer);
-      }
-
-      async function hit(drums, sourceButton, keyCode) {
-        if (!drums.length) return;
-        hits += 1;
-        hitCount.textContent = String(hits);
-        if (keyCode) {
-          keyButtons.filter(button => button.dataset.code === keyCode).forEach(highlightKey);
-        } else if (sourceButton?.classList.contains('key')) {
-          highlightKey(sourceButton);
-        }
-        try {
-          await ensureAudio();
-          const time = context.currentTime;
-          drums.forEach(drum => {
-            playSound(drum, time);
-            flash(document.querySelector(`.drum[data-drum="${drum}"]`), 260);
-            flash(document.querySelector(`.zone[data-zone="${drum}"]`), 220);
-            showNote(drum);
-          });
-        } catch (error) {
-          console.error('Звукът не може да бъде пуснат:', error);
-          status.textContent = 'Звукът не може да бъде пуснат. Провери настройките на браузъра.';
-        }
-      }
-
-      document.addEventListener('keydown', event => {
-        if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
-        const drums = codeToDrums.get(event.code);
-        if (drums) {
-          event.preventDefault();
-          hit([...drums], null, event.code);
-        }
-      });
-    })();
-  </script>
-</body>
-</html>
+<html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#17232c"><title>Моите барабани – v1.1</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101920;color:#eef3f6}*{box-sizing:border-box}body{margin:0;min-width:320px;background:radial-gradient(ellipse at 50% 25%,#263c46,#101920 72%);min-height:100vh}main{max-width:1120px;margin:auto;padding:14px 20px 20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(1.4rem,3vw,2.1rem);margin:0;letter-spacing:-.04em}small{font-size:.7rem;font-weight:500;color:#a6bbc5;letter-spacing:0}.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.controls button{font:inherit;font-size:.8rem;color:inherit;background:#25343e;border:1px solid #536775;border-radius:8px;padding:8px 10px;cursor:pointer}.controls label{font-size:.8rem;display:flex;align-items:center;gap:5px}.controls input{width:85px;accent-color:#66d7bf}.count{font-size:.82rem;color:#c3d2db}.count strong{font-size:1.35rem;color:#fff;font-variant-numeric:tabular-nums}.stage{margin-top:8px;border:1px solid #51616a;border-radius:16px;background:radial-gradient(ellipse at 50% 40%,#4a5d64,#202c34 76%);overflow:hidden}.stage svg{display:block;width:100%;height:auto;max-height:58vh;touch-action:manipulation;user-select:none}.instrument{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}.instrument:hover .moving,.instrument:focus-visible .moving{filter:brightness(1.12)}.moving{transform-box:fill-box;transform-origin:center}.instrument.hit.drum .moving{animation:head .26s ease-out}.instrument.hit.cymbal .moving{animation:wobble .55s ease-out}.instrument.hit.kick .moving{animation:head .32s ease-out}.pulse{opacity:0;pointer-events:none}.hit .pulse{animation:pulse .38s ease-out}.drum-label,.drum-sub,.cym-label{pointer-events:none;text-anchor:middle;fill:#23333a;font-weight:750;font-size:19px}.drum-sub{font-size:13px;font-weight:600}.cym-label{fill:#4c351a;font-size:19px}.kick text{fill:#e2edf0}.keyboard{margin:10px auto 0;max-width:850px;display:grid;gap:5px}.key-row{display:flex;gap:5px;justify-content:center}.key{width:7.3%;min-width:0;height:clamp(26px,4.2vh,38px);padding:0;border:1px solid #ffffff44;border-bottom:3px solid #0006;border-radius:6px;color:#15232b;background:var(--accent);font:700 clamp(10px,1.8vw,15px) system-ui;cursor:pointer;touch-action:manipulation}.key.pressed,.key:active{filter:brightness(1.45);transform:translateY(2px);box-shadow:0 0 10px var(--accent)}.row-4 .key{width:42%}.legend{display:flex;gap:7px 15px;flex-wrap:wrap;justify-content:center;color:#cbd6db;font-size:12px;margin:9px auto 0}.legend-item{display:flex;align-items:center;gap:5px}.legend i{width:10px;height:10px;border-radius:3px;background:var(--accent)}.tip{text-align:center;color:#a9bdc7;font-size:.8rem;margin:6px 0 0}#status{color:#ffd49f;text-align:center;font-size:.8rem;margin:0}button:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:2px}@keyframes head{0%{transform:scale(.94);filter:brightness(1.55)}45%{transform:scale(1.045);filter:brightness(1.2)}100%{transform:scale(1)}}@keyframes wobble{0%{transform:rotate(-5deg) scaleY(.93);filter:brightness(1.4)}20%{transform:rotate(5deg) scaleY(1.05)}40%{transform:rotate(-3deg) scaleY(.97)}65%{transform:rotate(2deg)}85%{transform:rotate(-1deg)}100%{transform:rotate(0)}}@keyframes pulse{0%{opacity:1}100%{opacity:0}}@media(max-width:600px){main{padding:10px 8px}header{gap:6px}.controls{gap:6px}.controls button{padding:6px;font-size:.72rem}.stage svg{max-height:none}.key-row{gap:3px}.legend{gap:4px 9px;font-size:10px}.tip{font-size:11px}}@media(prefers-reduced-motion:reduce){.instrument.hit .moving{animation:none!important;filter:brightness(1.35)}.hit .pulse{animation:none;opacity:1}}
+</style></head><body><main><header><h1>🥁 Моите барабани <small>v1.1</small></h1><div class="controls"><span class="count">Удари: <strong id="count">0</strong></span><button id="reset" type="button">Нулирай</button><label>🔊 <input id="volume" type="range" min="0" max="100" value="60" aria-label="Сила на звука"></label><button id="fullscreen" type="button">Цял екран</button></div></header>
+<section class="stage" aria-label="Барабанна установка"><svg viewBox="0 0 1000 550" xmlns="http://www.w3.org/2000/svg" aria-label="Осем инструмента от позицията на барабаниста"><defs>
+<radialGradient id="skin" cx="38%" cy="28%"><stop stop-color="#fffef5"/><stop offset=".65" stop-color="#e6e5db"/><stop offset="1" stop-color="#a7b3b9"/></radialGradient>
+<radialGradient id="brass"><stop stop-color="#d5a545"/><stop offset=".25" stop-color="#f8e4a0"/><stop offset=".6" stop-color="#c5a04d"/><stop offset=".83" stop-color="#e6ca82"/><stop offset="1" stop-color="#987134"/></radialGradient><radialGradient id="bell"><stop stop-color="#f8e1a2"/><stop offset="1" stop-color="#a67e3d"/></radialGradient>
+<linearGradient id="shell"><stop stop-color="#0a2931"/><stop offset=".22" stop-color="#235761"/><stop offset=".48" stop-color="#4f9296"/><stop offset=".69" stop-color="#24616c"/><stop offset="1" stop-color="#102c36"/></linearGradient><linearGradient id="chrome"><stop stop-color="#6e7d86"/><stop offset=".35" stop-color="#e4ebed"/><stop offset=".6" stop-color="#a3afb4"/><stop offset=".8" stop-color="#f4f4f2"/><stop offset="1" stop-color="#71808b"/></linearGradient><filter id="shadow" x="-35%" y="-35%" width="180%" height="190%"><feDropShadow dx="3" dy="8" stdDeviation="7" flood-opacity=".5"/></filter></defs>
+<ellipse cx="500" cy="320" rx="438" ry="204" fill="#111c23" opacity=".38"/><g fill="none" stroke="url(#chrome)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M165 90v260l-45 38m45-38 44 38M836 88v274l-43 38m43-38 44 38M108 253v194l-39 32m39-32 40 32M400 175v160m199-160v160M760 355v120m75-120v120M330 361v119"/></g>
+<g class="instrument kick" data-drum="kick" tabindex="0" role="button" aria-label="Каса (интервал)" transform="translate(500 389)" style="--accent:#f6a0ad"><g class="moving" filter="url(#shadow)"><ellipse rx="132" ry="143" fill="url(#shell)" stroke="url(#chrome)" stroke-width="8"/><ellipse rx="119" ry="130" fill="#27373f" stroke="#101c23" stroke-width="4"/><ellipse rx="105" ry="116" fill="none" stroke="#617078" stroke-width="2"/><ellipse class="pulse" rx="108" ry="119" fill="none" stroke="#f6a0ad" stroke-width="8"/><text class="drum-label" y="46">Kick</text><text class="drum-sub" y="65">Каса · SPACE</text><path d="M-19 111h38l9 23h-56Z" fill="url(#chrome)"/></g></g>
+<g class="instrument drum" data-drum="tom1" style="--accent:#63b8fa" tabindex="0" role="button" aria-label="Висок том (5 R T Y G)" transform="translate(386 183)"><g class="body" filter="url(#shadow)"><path d="M-94 0v49 A94 67 0 0 0 94 49V0Z" fill="url(#shell)" stroke="url(#chrome)" stroke-width="3"/><ellipse cy="49" rx="94" ry="67" fill="none" stroke="#b8c2c9" stroke-width="4"/><path d="M-82.72 28.823236793261618v49" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M-61.1 47.91559191446172v49" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M-31.020000000000003 60.24672244472436v49" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M0 64v49" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M31.020000000000003 60.24672244472436v49" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M61.1 47.91559191446172v49" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M82.72 28.823236793261618v49" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><ellipse rx="97" ry="70" fill="url(#chrome)" stroke="#27343b" stroke-width="2"/><g class="moving"><ellipse rx="89" ry="62" fill="url(#skin)" stroke="#8c9699" stroke-width="2"/><ellipse rx="81" ry="56" fill="none" stroke="#919d9e" opacity=".45"/><ellipse class="pulse" rx="86" ry="59" fill="none" stroke="#63b8fa" stroke-width="8"/><text y="3" class="drum-label">Tom 1</text><text y="23" class="drum-sub">Висок том</text></g></g><rect x="-45" y="-79" width="90" height="6" rx="3" fill="#63b8fa"/></g><g class="instrument drum" data-drum="tom2" style="--accent:#ae9aff" tabindex="0" role="button" aria-label="Среден том (6 7 U I O P)" transform="translate(601 184)"><g class="body" filter="url(#shadow)"><path d="M-106 0v55 A106 73 0 0 0 106 55V0Z" fill="url(#shell)" stroke="url(#chrome)" stroke-width="3"/><ellipse cy="55" rx="106" ry="73" fill="none" stroke="#b8c2c9" stroke-width="4"/><path d="M-93.28 31.67307889415072v55" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M-68.9 52.47519716053292v55" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M-34.980000000000004 65.91060803678923v55" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M0 70v55" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M34.980000000000004 65.91060803678923v55" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M68.9 52.47519716053292v55" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M93.28 31.67307889415072v55" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><ellipse rx="109" ry="76" fill="url(#chrome)" stroke="#27343b" stroke-width="2"/><g class="moving"><ellipse rx="101" ry="68" fill="url(#skin)" stroke="#8c9699" stroke-width="2"/><ellipse rx="93" ry="62" fill="none" stroke="#919d9e" opacity=".45"/><ellipse class="pulse" rx="98" ry="65" fill="none" stroke="#ae9aff" stroke-width="8"/><text y="3" class="drum-label">Tom 2</text><text y="23" class="drum-sub">Среден том</text></g></g><rect x="-45" y="-85" width="90" height="6" rx="3" fill="#ae9aff"/></g><g class="instrument drum" data-drum="snare" style="--accent:#f77878" tabindex="0" role="button" aria-label="Малък барабан (D F C V B)" transform="translate(285 345)"><g class="body" filter="url(#shadow)"><path d="M-116 0v39 A116 82 0 0 0 116 39V0Z" fill="url(#shell)" stroke="url(#chrome)" stroke-width="3"/><ellipse cy="39" rx="116" ry="82" fill="none" stroke="#b8c2c9" stroke-width="4"/><path d="M-102.08 35.94784204548437v39" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M-75.4 59.314605029639715v39" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M-38.28 74.40643642488654v39" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M0 79v39" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M38.28 74.40643642488654v39" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M75.4 59.314605029639715v39" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M102.08 35.94784204548437v39" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><ellipse rx="119" ry="85" fill="url(#chrome)" stroke="#27343b" stroke-width="2"/><g class="moving"><ellipse rx="111" ry="77" fill="url(#skin)" stroke="#8c9699" stroke-width="2"/><ellipse rx="103" ry="71" fill="none" stroke="#919d9e" opacity=".45"/><ellipse class="pulse" rx="108" ry="74" fill="none" stroke="#f77878" stroke-width="8"/><text y="3" class="drum-label">Snare</text><text y="23" class="drum-sub">Малък барабан</text></g></g><rect x="-45" y="-94" width="90" height="6" rx="3" fill="#f77878"/></g><g class="instrument drum" data-drum="floor" style="--accent:#5fdbb2" tabindex="0" role="button" aria-label="Подов том (H J K L ; ' N M , . /)" transform="translate(771 353)"><g class="body" filter="url(#shadow)"><path d="M-130 0v82 A130 91 0 0 0 130 82V0Z" fill="url(#shell)" stroke="url(#chrome)" stroke-width="3"/><ellipse cy="82" rx="130" ry="91" fill="none" stroke="#b8c2c9" stroke-width="4"/><path d="M-114.4 40.222605196818016v82" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M-84.5 66.15401289874652v82" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M-42.9 82.90226481298383v82" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M0 88v82" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M42.9 82.90226481298383v82" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M84.5 66.15401289874652v82" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><path d="M114.4 40.222605196818016v82" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round"/><ellipse rx="133" ry="94" fill="url(#chrome)" stroke="#27343b" stroke-width="2"/><g class="moving"><ellipse rx="125" ry="86" fill="url(#skin)" stroke="#8c9699" stroke-width="2"/><ellipse rx="117" ry="80" fill="none" stroke="#919d9e" opacity=".45"/><ellipse class="pulse" rx="122" ry="83" fill="none" stroke="#5fdbb2" stroke-width="8"/><text y="3" class="drum-label">Floor Tom</text><text y="23" class="drum-sub">Подов том</text></g></g><rect x="-45" y="-103" width="90" height="6" rx="3" fill="#5fdbb2"/></g>
+<g class="instrument cymbal" data-drum="crash" style="--accent:#e5b748" tabindex="0" role="button" aria-label="Краш (1 2 3 4)" transform="translate(177 90)"><g class="moving" filter="url(#shadow)"><ellipse rx="132" ry="69" fill="url(#brass)" stroke="#cfb16d" stroke-width="2"/><ellipse rx="29.04" ry="15.18" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="46.199999999999996" ry="24.15" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="62.04" ry="32.43" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="77.88" ry="40.71" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="92.39999999999999" ry="48.3" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="106.92" ry="55.89" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="118.8" ry="62.1" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="126.72" ry="66.24" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="25" ry="15" fill="url(#bell)"/><ellipse rx="7" ry="5" fill="#40464b"/><ellipse class="pulse" rx="128" ry="65" fill="none" stroke="#fff4c4" stroke-width="7"/><text class="cym-label" y="37.95">Crash</text></g><rect x="-35" y="-79" width="70" height="5" rx="3" fill="#e5b748"/></g><g class="instrument cymbal" data-drum="ride" style="--accent:#e9d392" tabindex="0" role="button" aria-label="Райд (8 9 0 - = [ ] \)" transform="translate(827 91)"><g class="moving" filter="url(#shadow)"><ellipse rx="145" ry="77" fill="url(#brass)" stroke="#cfb16d" stroke-width="2"/><ellipse rx="31.9" ry="16.94" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="50.75" ry="26.95" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="68.14999999999999" ry="36.19" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="85.55" ry="45.43" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="101.5" ry="53.9" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="117.45" ry="62.370000000000005" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="130.5" ry="69.3" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="139.2" ry="73.92" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="25" ry="15" fill="url(#bell)"/><ellipse rx="7" ry="5" fill="#40464b"/><ellipse class="pulse" rx="141" ry="73" fill="none" stroke="#fff4c4" stroke-width="7"/><text class="cym-label" y="42.35">Ride</text></g><rect x="-35" y="-87" width="70" height="5" rx="3" fill="#e9d392"/></g><g class="instrument cymbal" data-drum="hihat" style="--accent:#f08a45" tabindex="0" role="button" aria-label="Хай-хет (Q W E A S Z X)" transform="translate(115 260)"><g class="moving" filter="url(#shadow)"><ellipse cy="9" rx="79" ry="49" fill="#9a7639" stroke="#e0b75e" stroke-width="2"/><ellipse rx="79" ry="49" fill="url(#brass)" stroke="#cfb16d" stroke-width="2"/><ellipse rx="17.38" ry="10.78" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="27.65" ry="17.15" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="37.129999999999995" ry="23.029999999999998" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="46.61" ry="28.91" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="55.3" ry="34.3" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="63.99" ry="39.690000000000005" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="71.10000000000001" ry="44.1" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="75.84" ry="47.04" fill="none" stroke="#8b672c" stroke-width="1" opacity=".33"/><ellipse rx="25" ry="15" fill="url(#bell)"/><ellipse rx="7" ry="5" fill="#40464b"/><ellipse class="pulse" rx="75" ry="45" fill="none" stroke="#fff4c4" stroke-width="7"/><text class="cym-label" y="26.950000000000003">Hi-Hat</text></g><rect x="-35" y="-59" width="70" height="5" rx="3" fill="#f08a45"/></g>
+</svg></section><section class="keyboard" aria-label="Цветни зони на клавиатурата"><div class="key-row row-0"><button type="button" class="key" data-code="Digit1" data-drum="crash" style="--accent:#e5b748" aria-label="1 – Краш">1</button><button type="button" class="key" data-code="Digit2" data-drum="crash" style="--accent:#e5b748" aria-label="2 – Краш">2</button><button type="button" class="key" data-code="Digit3" data-drum="crash" style="--accent:#e5b748" aria-label="3 – Краш">3</button><button type="button" class="key" data-code="Digit4" data-drum="crash" style="--accent:#e5b748" aria-label="4 – Краш">4</button><button type="button" class="key" data-code="Digit5" data-drum="tom1" style="--accent:#63b8fa" aria-label="5 – Висок том">5</button><button type="button" class="key" data-code="Digit6" data-drum="tom2" style="--accent:#ae9aff" aria-label="6 – Среден том">6</button><button type="button" class="key" data-code="Digit7" data-drum="tom2" style="--accent:#ae9aff" aria-label="7 – Среден том">7</button><button type="button" class="key" data-code="Digit8" data-drum="ride" style="--accent:#e9d392" aria-label="8 – Райд">8</button><button type="button" class="key" data-code="Digit9" data-drum="ride" style="--accent:#e9d392" aria-label="9 – Райд">9</button><button type="button" class="key" data-code="Digit0" data-drum="ride" style="--accent:#e9d392" aria-label="0 – Райд">0</button><button type="button" class="key" data-code="Minus" data-drum="ride" style="--accent:#e9d392" aria-label="- – Райд">-</button><button type="button" class="key" data-code="Equal" data-drum="ride" style="--accent:#e9d392" aria-label="= – Райд">=</button></div><div class="key-row row-1"><button type="button" class="key" data-code="KeyQ" data-drum="hihat" style="--accent:#f08a45" aria-label="Q – Хай-хет">Q</button><button type="button" class="key" data-code="KeyW" data-drum="hihat" style="--accent:#f08a45" aria-label="W – Хай-хет">W</button><button type="button" class="key" data-code="KeyE" data-drum="hihat" style="--accent:#f08a45" aria-label="E – Хай-хет">E</button><button type="button" class="key" data-code="KeyR" data-drum="tom1" style="--accent:#63b8fa" aria-label="R – Висок том">R</button><button type="button" class="key" data-code="KeyT" data-drum="tom1" style="--accent:#63b8fa" aria-label="T – Висок том">T</button><button type="button" class="key" data-code="KeyY" data-drum="tom1" style="--accent:#63b8fa" aria-label="Y – Висок том">Y</button><button type="button" class="key" data-code="KeyU" data-drum="tom2" style="--accent:#ae9aff" aria-label="U – Среден том">U</button><button type="button" class="key" data-code="KeyI" data-drum="tom2" style="--accent:#ae9aff" aria-label="I – Среден том">I</button><button type="button" class="key" data-code="KeyO" data-drum="tom2" style="--accent:#ae9aff" aria-label="O – Среден том">O</button><button type="button" class="key" data-code="KeyP" data-drum="tom2" style="--accent:#ae9aff" aria-label="P – Среден том">P</button><button type="button" class="key" data-code="BracketLeft" data-drum="ride" style="--accent:#e9d392" aria-label="[ – Райд">[</button><button type="button" class="key" data-code="BracketRight" data-drum="ride" style="--accent:#e9d392" aria-label="] – Райд">]</button><button type="button" class="key" data-code="Backslash" data-drum="ride" style="--accent:#e9d392" aria-label="\ – Райд">\</button></div><div class="key-row row-2"><button type="button" class="key" data-code="KeyA" data-drum="hihat" style="--accent:#f08a45" aria-label="A – Хай-хет">A</button><button type="button" class="key" data-code="KeyS" data-drum="hihat" style="--accent:#f08a45" aria-label="S – Хай-хет">S</button><button type="button" class="key" data-code="KeyD" data-drum="snare" style="--accent:#f77878" aria-label="D – Малък барабан">D</button><button type="button" class="key" data-code="KeyF" data-drum="snare" style="--accent:#f77878" aria-label="F – Малък барабан">F</button><button type="button" class="key" data-code="KeyG" data-drum="tom1" style="--accent:#63b8fa" aria-label="G – Висок том">G</button><button type="button" class="key" data-code="KeyH" data-drum="floor" style="--accent:#5fdbb2" aria-label="H – Подов том">H</button><button type="button" class="key" data-code="KeyJ" data-drum="floor" style="--accent:#5fdbb2" aria-label="J – Подов том">J</button><button type="button" class="key" data-code="KeyK" data-drum="floor" style="--accent:#5fdbb2" aria-label="K – Подов том">K</button><button type="button" class="key" data-code="KeyL" data-drum="floor" style="--accent:#5fdbb2" aria-label="L – Подов том">L</button><button type="button" class="key" data-code="Semicolon" data-drum="floor" style="--accent:#5fdbb2" aria-label="; – Подов том">;</button><button type="button" class="key" data-code="Quote" data-drum="floor" style="--accent:#5fdbb2" aria-label="' – Подов том">'</button></div><div class="key-row row-3"><button type="button" class="key" data-code="KeyZ" data-drum="hihat" style="--accent:#f08a45" aria-label="Z – Хай-хет">Z</button><button type="button" class="key" data-code="KeyX" data-drum="hihat" style="--accent:#f08a45" aria-label="X – Хай-хет">X</button><button type="button" class="key" data-code="KeyC" data-drum="snare" style="--accent:#f77878" aria-label="C – Малък барабан">C</button><button type="button" class="key" data-code="KeyV" data-drum="snare" style="--accent:#f77878" aria-label="V – Малък барабан">V</button><button type="button" class="key" data-code="KeyB" data-drum="snare" style="--accent:#f77878" aria-label="B – Малък барабан">B</button><button type="button" class="key" data-code="KeyN" data-drum="floor" style="--accent:#5fdbb2" aria-label="N – Подов том">N</button><button type="button" class="key" data-code="KeyM" data-drum="floor" style="--accent:#5fdbb2" aria-label="M – Подов том">M</button><button type="button" class="key" data-code="Comma" data-drum="floor" style="--accent:#5fdbb2" aria-label=", – Подов том">,</button><button type="button" class="key" data-code="Period" data-drum="floor" style="--accent:#5fdbb2" aria-label=". – Подов том">.</button><button type="button" class="key" data-code="Slash" data-drum="floor" style="--accent:#5fdbb2" aria-label="/ – Подов том">/</button></div><div class="key-row row-4"><button type="button" class="key" data-code="Space" data-drum="kick" style="--accent:#f6a0ad" aria-label="SPACE – Каса">SPACE</button></div></section><div class="legend"><span class="legend-item" style="--accent:#e5b748"><i></i>Crash</span><span class="legend-item" style="--accent:#e9d392"><i></i>Ride</span><span class="legend-item" style="--accent:#f08a45"><i></i>Hi-Hat</span><span class="legend-item" style="--accent:#f77878"><i></i>Snare</span><span class="legend-item" style="--accent:#63b8fa"><i></i>Tom 1</span><span class="legend-item" style="--accent:#ae9aff"><i></i>Tom 2</span><span class="legend-item" style="--accent:#5fdbb2"><i></i>Floor Tom</span><span class="legend-item" style="--accent:#f6a0ad"><i></i>Kick</span></div><p class="tip">Свири с клавиатурата или докосни барабаните. Всеки цвят е отделен инструмент.</p><p id="status" role="status"></p></main><script>
+"use strict";
+const keyMap={"Digit1":"crash","Digit2":"crash","Digit3":"crash","Digit4":"crash","Digit8":"ride","Digit9":"ride","Digit0":"ride","Minus":"ride","Equal":"ride","BracketLeft":"ride","BracketRight":"ride","Backslash":"ride","KeyQ":"hihat","KeyW":"hihat","KeyE":"hihat","KeyA":"hihat","KeyS":"hihat","KeyZ":"hihat","KeyX":"hihat","KeyD":"snare","KeyF":"snare","KeyC":"snare","KeyV":"snare","KeyB":"snare","Digit5":"tom1","KeyR":"tom1","KeyT":"tom1","KeyY":"tom1","KeyG":"tom1","Digit6":"tom2","Digit7":"tom2","KeyU":"tom2","KeyI":"tom2","KeyO":"tom2","KeyP":"tom2","KeyH":"floor","KeyJ":"floor","KeyK":"floor","KeyL":"floor","Semicolon":"floor","Quote":"floor","KeyN":"floor","KeyM":"floor","Comma":"floor","Period":"floor","Slash":"floor","Space":"kick"};
+const instruments=new Map([...document.querySelectorAll(".instrument")].map(el=>[el.dataset.drum,el]));
+const keys=new Map([...document.querySelectorAll(".key")].map(el=>[el.dataset.code,el]));
+const countEl=document.querySelector("#count"), volume=document.querySelector("#volume"), status=document.querySelector("#status");
+let hits=0,ctx,master,noiseBuffer,unlockPromise;
+function ready(){
+ if(!ctx){
+  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error("Web Audio unavailable");
+  ctx=new Audio();master=ctx.createGain();master.gain.value=Number(volume.value)/100*.65;
+  const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-12;limiter.ratio.value=8;master.connect(limiter).connect(ctx.destination);
+  noiseBuffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+ }
+ if(ctx.state==="running")return Promise.resolve();
+ if(!unlockPromise)unlockPromise=ctx.resume().finally(()=>{unlockPromise=null});
+ return unlockPromise;
+}
+function tone(t,from,to,dur,amp,type="sine"){
+ const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+dur*.65);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(amp,t+.003);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.01);
+}
+function noise(t,dur,hz,amp,type="highpass"){
+ const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noiseBuffer;f.type=type;f.frequency.value=hz;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(amp,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(master);s.start(t,Math.random()*Math.max(0,1-dur-.01));s.stop(t+dur);
+}
+function play(id){
+ const t=ctx.currentTime;
+ switch(id){
+ case "kick":tone(t,155,42,.35,.9);noise(t,.035,1200,.08);break;
+ case "snare":noise(t,.19,900,.55);tone(t,185,142,.12,.28,"triangle");break;
+ case "tom1":tone(t,255,158,.26,.65);noise(t,.035,1800,.08);break;
+ case "tom2":tone(t,195,112,.32,.7);noise(t,.035,1500,.07);break;
+ case "floor":tone(t,128,64,.42,.75);noise(t,.05,1100,.07);break;
+ case "hihat":noise(t,.085,7500,.35);break;
+ case "crash":noise(t,.9,4700,.45);noise(t,.7,2700,.14,"bandpass");break;
+ case "ride":noise(t,.55,8200,.22);tone(t,1120,1110,.44,.11,"triangle");break;
+ }
+}
+const timers=new WeakMap();
+function flash(el,cls,duration){
+ if(!el)return;clearTimeout(timers.get(el));el.classList.remove(cls);void el.getBoundingClientRect();el.classList.add(cls);timers.set(el,setTimeout(()=>el.classList.remove(cls),duration));
+}
+function hit(id,code){
+ if(!instruments.has(id))return;
+ countEl.textContent=String(++hits);flash(instruments.get(id),"hit",650);
+ if(code)flash(keys.get(code),"pressed",150);
+ try{ready().then(()=>play(id)).catch(()=>status.textContent="Звукът не е достъпен. Докосни инструмент отново.");}catch(e){status.textContent="Браузърът не поддържа звука.";}
+}
+function wire(el,id,code){
+ el.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();hit(id,code);});
+ el.addEventListener("click",e=>{if(e.detail===0)hit(id,code);});
+ if(el.classList.contains("instrument"))el.addEventListener("keydown",e=>{if(e.code==="Enter"){e.preventDefault();if(!e.repeat)hit(id);}});
+}
+instruments.forEach((el,id)=>wire(el,id));keys.forEach((el,code)=>wire(el,keyMap[code],code));
+document.addEventListener("keydown",e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.target.matches("input,textarea,select,[contenteditable=true]"))return;
+ if(!keyMap[e.code])return;e.preventDefault();if(!e.repeat)hit(keyMap[e.code],e.code);
+});
+volume.addEventListener("input",()=>{if(master)master.gain.setTargetAtTime(Number(volume.value)/100*.65,ctx.currentTime,.025)});
+document.querySelector("#reset").addEventListener("click",()=>{hits=0;countEl.textContent="0"});
+const fs=document.querySelector("#fullscreen");if(!document.documentElement.requestFullscreen)fs.hidden=true;
+fs.addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){status.textContent="Цял екран не е достъпен в този браузър."}});
+document.addEventListener("fullscreenchange",()=>{fs.textContent=document.fullscreenElement?"Изход от цял екран":"Цял екран"});
+</script></body></html>

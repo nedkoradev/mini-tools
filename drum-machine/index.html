@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#17232c"><title>Моите барабани – v1.3</title>
+<html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#17232c"><title>Моите барабани – v1.3.1</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101920;color:#eef3f6}*{box-sizing:border-box}body{margin:0;min-width:320px;background:radial-gradient(ellipse at 50% 25%,#263c46,#101920 72%);min-height:100vh}main{max-width:1120px;margin:auto;padding:14px 20px 20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(1.4rem,3vw,2.1rem);margin:0;letter-spacing:-.04em}small{font-size:.7rem;font-weight:500;color:#a6bbc5;letter-spacing:0}.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.controls button{font:inherit;font-size:.8rem;color:inherit;background:#25343e;border:1px solid #536775;border-radius:8px;padding:8px 10px;cursor:pointer}.controls label{font-size:.8rem;display:flex;align-items:center;gap:5px}.controls input{width:85px;accent-color:#66d7bf}.count{font-size:.82rem;color:#c3d2db}.count strong{font-size:1.35rem;color:#fff;font-variant-numeric:tabular-nums}.stage{margin-top:8px;border:1px solid #51616a;border-radius:16px;background:radial-gradient(ellipse at 50% 40%,#4a5d64,#202c34 76%);overflow:hidden}.stage svg{display:block;width:100%;height:auto;max-height:58vh;touch-action:manipulation;user-select:none}.instrument{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}.instrument:hover .moving,.instrument:focus-visible .moving{filter:brightness(1.12)}.moving{transform-box:fill-box;transform-origin:center}.instrument.hit.drum .moving{animation:head .26s ease-out}.instrument.hit.cymbal .moving{animation:wobble .55s ease-out}.instrument.hit.kick .moving{animation:head .32s ease-out}.pulse{opacity:0;pointer-events:none}.hit .pulse{animation:pulse .38s ease-out}.drum-label,.drum-sub,.cym-label{pointer-events:none;text-anchor:middle;fill:#23333a;font-weight:750;font-size:19px}.drum-sub{font-size:13px;font-weight:600}.cym-label{fill:#4c351a;font-size:19px}.kick text{fill:#e2edf0}.keyboard{margin:10px auto 0;max-width:850px;display:grid;gap:5px}.key-row{display:flex;gap:5px;justify-content:center}.key{width:7.3%;min-width:0;height:clamp(26px,4.2vh,38px);padding:0;border:1px solid #ffffff44;border-bottom:3px solid #0006;border-radius:6px;color:#15232b;background:var(--accent);font:700 clamp(10px,1.8vw,15px) system-ui;cursor:pointer;touch-action:manipulation}.key.pressed,.key:active{filter:brightness(1.45);transform:translateY(2px);box-shadow:0 0 10px var(--accent)}.row-4 .key{width:42%}.legend{display:flex;gap:7px 15px;flex-wrap:wrap;justify-content:center;color:#cbd6db;font-size:12px;margin:9px auto 0}.legend-item{display:flex;align-items:center;gap:5px}.legend i{width:10px;height:10px;border-radius:3px;background:var(--accent)}.tip{text-align:center;color:#a9bdc7;font-size:.8rem;margin:6px 0 0}#status{color:#ffd49f;text-align:center;font-size:.8rem;margin:0}button:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:2px}@keyframes head{0%{transform:scale(.94);filter:brightness(1.55)}45%{transform:scale(1.045);filter:brightness(1.2)}100%{transform:scale(1)}}@keyframes wobble{0%{transform:rotate(-5deg) scaleY(.93);filter:brightness(1.4)}20%{transform:rotate(5deg) scaleY(1.05)}40%{transform:rotate(-3deg) scaleY(.97)}65%{transform:rotate(2deg)}85%{transform:rotate(-1deg)}100%{transform:rotate(0)}}@keyframes pulse{0%{opacity:1}100%{opacity:0}}@media(max-width:600px){main{padding:10px 8px}header{gap:6px}.controls{gap:6px}.controls button{padding:6px;font-size:.72rem}.stage svg{max-height:none}.key-row{gap:3px}.legend{gap:4px 9px;font-size:10px}.tip{font-size:11px}}@media(prefers-reduced-motion:reduce){.instrument.hit .moving{animation:none!important;filter:brightness(1.35)}.hit .pulse{animation:none;opacity:1}}
 
@@ -27,7 +27,7 @@
 @keyframes pedal-hit{0%{transform:scaleY(.9)}45%{transform:scaleY(1.02)}100%{transform:scaleY(1)}}
 @media(max-width:600px){.stage svg{max-height:none}.kit-name{font-size:17px}.kit-sub{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.hit .strike-wave{animation:none;opacity:0}.hit .pulse{animation:none;opacity:1}.instrument.hit.kick .pedal{animation:none}}
-</style></head><body><main><header><h1>🥁 Моите барабани <small>v1.3</small></h1><div class="controls"><span class="count">Удари: <strong id="count">0</strong></span><button id="reset" type="button">Нулирай</button><label>🔊 <input id="volume" type="range" min="0" max="100" value="60" aria-label="Сила на звука"></label><button id="fullscreen" type="button">Цял екран</button></div></header>
+</style></head><body><main><header><h1>🥁 Моите барабани <small>v1.3.1</small></h1><div class="controls"><span class="count">Удари: <strong id="count">0</strong></span><button id="reset" type="button">Нулирай</button><label>🔊 <input id="volume" type="range" min="0" max="100" value="60" aria-label="Сила на звука"></label><button id="fullscreen" type="button">Цял екран</button></div></header>
 <section class="stage" aria-label="Барабанна установка"><svg viewBox="0 0 1000 565" xmlns="http://www.w3.org/2000/svg" aria-label="Акустична барабанна установка – осем инструмента"><defs>
 <radialGradient id="skin" cx="37%" cy="24%" r="80%"><stop stop-color="#fffef3"/><stop offset=".46" stop-color="#e8e7d9"/><stop offset=".82" stop-color="#d0d1c7"/><stop offset="1" stop-color="#a1aeb0"/></radialGradient>
 <radialGradient id="wear"><stop stop-color="#a6a8a0" stop-opacity=".45"/><stop offset=".6" stop-color="#b9b8aa" stop-opacity=".18"/><stop offset="1" stop-color="#c1beb0" stop-opacity="0"/></radialGradient>
@@ -96,7 +96,17 @@ function playSample(id,t){
  try{
   const source=ctx.createBufferSource(),gain=ctx.createGain();
   source.buffer=sample.buffer;gain.gain.value=sample.gain;
-  source.connect(gain).connect(master);source.onended=()=>{source.disconnect();gain.disconnect();};
+  if(id==="kick"){
+   // Retain the acoustic recording; reduce inaudible rumble and reinforce its audible body.
+   const low=ctx.createBiquadFilter(),body=ctx.createBiquadFilter();
+   low.type="highpass";low.frequency.value=38;low.Q.value=.707;
+   body.type="peaking";body.frequency.value=140;body.Q.value=.85;body.gain.value=5;
+   gain.gain.value=sample.gain*.86;
+   source.connect(low).connect(body).connect(gain).connect(master);
+   source.onended=()=>{source.disconnect();low.disconnect();body.disconnect();gain.disconnect();};
+  }else{
+   source.connect(gain).connect(master);source.onended=()=>{source.disconnect();gain.disconnect();};
+  }
   source.start(t);return true;
  }catch(error){console.warn("Sample playback failed",id,error);return false;}
 }
@@ -124,7 +134,14 @@ function noise(t,dur,hz,amp,type="highpass"){
 }
 function play(id){
  const t=ctx.currentTime;
- if(playSample(id,t))return;
+ if(playSample(id,t)){
+  if(id==="kick"){
+   // Short, quiet harmonic and beater transient for small speakers; no long electronic tail.
+   tone(t,148,83,.105,.15,"triangle");
+   noise(t,.022,1650,.055,"bandpass");
+  }
+  return;
+ }
  switch(id){
  case "kick":tone(t,155,42,.35,.9);noise(t,.035,1200,.08);break;
  case "snare":noise(t,.19,900,.55);tone(t,185,142,.12,.28,"triangle");break;

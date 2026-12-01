@@ -113,7 +113,7 @@
         <div class="grid" id="grid"></div>
       </div>
       <div class="bottom">
-        <div class="hint">Tap a square to toggle a sound. Press <kbd>space</kbd> to play or pause.</div>
+        <div class="hint">Tap a square to toggle a sound. Play drums with <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd>, or press <kbd>space</kbd> to play or pause.</div>
         <div class="bottom-right">BUILT FOR THE BEAT / 001</div>
       </div>
     </section>
@@ -122,10 +122,10 @@
   <script>
     (() => {
       const tracks = [
-        { name: 'Kick', short: 'KD', description: 'Low & punchy', steps: [0, 4, 8, 12] },
-        { name: 'Snare', short: 'SD', description: 'Sharp & snappy', steps: [4, 12] },
-        { name: 'Hi-hat', short: 'HH', description: 'Short & crisp', steps: [0, 2, 4, 6, 8, 10, 12, 14] },
-        { name: 'Clap', short: 'CP', description: 'Bright & airy', steps: [4, 12] }
+        { name: 'Kick', short: 'KD', description: 'Low & punchy', key: 'A', steps: [0, 4, 8, 12] },
+        { name: 'Snare', short: 'SD', description: 'Sharp & snappy', key: 'S', steps: [4, 12] },
+        { name: 'Hi-hat', short: 'HH', description: 'Short & crisp', key: 'D', steps: [0, 2, 4, 6, 8, 10, 12, 14] },
+        { name: 'Clap', short: 'CP', description: 'Bright & airy', key: 'F', steps: [4, 12] }
       ];
       const pattern = tracks.map(track => Array.from({ length: 16 }, (_, i) => track.steps.includes(i)));
       const grid = document.getElementById('grid');
@@ -163,7 +163,7 @@
         name.textContent = track.name;
         const meta = document.createElement('div');
         meta.className = 'track-meta';
-        meta.textContent = track.description;
+        meta.textContent = `${track.description} · ${track.key}`;
         text.append(name, meta);
         label.append(icon, text);
         line.appendChild(label);
@@ -242,6 +242,16 @@
         }
       }
 
+      async function playDrum(row) {
+        try {
+          await ensureAudio();
+          sound(row, context.currentTime);
+        } catch (error) {
+          console.error('Unable to play drum:', error);
+          alert('Unable to start audio. Please check your browser audio settings and try again.');
+        }
+      }
+
       function showStep(step) {
         if (displayedStep >= 0) buttons.forEach(row => row[displayedStep].classList.remove('current'));
         displayedStep = step;
@@ -299,7 +309,13 @@
         }));
       });
       document.addEventListener('keydown', event => {
-        if (event.code === 'Space' && !event.repeat && !['BUTTON', 'INPUT'].includes(event.target.tagName)) {
+        if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.isContentEditable) return;
+        const row = tracks.findIndex(track => event.code === `Key${track.key}`);
+        if (row !== -1 && !['TEXTAREA', 'SELECT'].includes(event.target.tagName) &&
+            (event.target.tagName !== 'INPUT' || event.target.type === 'range')) {
+          event.preventDefault();
+          playDrum(row);
+        } else if (event.code === 'Space' && !['BUTTON', 'INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) {
           event.preventDefault();
           togglePlayback();
         }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#17232c"><title>Моите барабани – v1.3.1</title>
+<html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#17232c"><title>Моите барабани – v1.4</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101920;color:#eef3f6}*{box-sizing:border-box}body{margin:0;min-width:320px;background:radial-gradient(ellipse at 50% 25%,#263c46,#101920 72%);min-height:100vh}main{max-width:1120px;margin:auto;padding:14px 20px 20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(1.4rem,3vw,2.1rem);margin:0;letter-spacing:-.04em}small{font-size:.7rem;font-weight:500;color:#a6bbc5;letter-spacing:0}.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.controls button{font:inherit;font-size:.8rem;color:inherit;background:#25343e;border:1px solid #536775;border-radius:8px;padding:8px 10px;cursor:pointer}.controls label{font-size:.8rem;display:flex;align-items:center;gap:5px}.controls input{width:85px;accent-color:#66d7bf}.count{font-size:.82rem;color:#c3d2db}.count strong{font-size:1.35rem;color:#fff;font-variant-numeric:tabular-nums}.stage{margin-top:8px;border:1px solid #51616a;border-radius:16px;background:radial-gradient(ellipse at 50% 40%,#4a5d64,#202c34 76%);overflow:hidden}.stage svg{display:block;width:100%;height:auto;max-height:58vh;touch-action:manipulation;user-select:none}.instrument{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}.instrument:hover .moving,.instrument:focus-visible .moving{filter:brightness(1.12)}.moving{transform-box:fill-box;transform-origin:center}.instrument.hit.drum .moving{animation:head .26s ease-out}.instrument.hit.cymbal .moving{animation:wobble .55s ease-out}.instrument.hit.kick .moving{animation:head .32s ease-out}.pulse{opacity:0;pointer-events:none}.hit .pulse{animation:pulse .38s ease-out}.drum-label,.drum-sub,.cym-label{pointer-events:none;text-anchor:middle;fill:#23333a;font-weight:750;font-size:19px}.drum-sub{font-size:13px;font-weight:600}.cym-label{fill:#4c351a;font-size:19px}.kick text{fill:#e2edf0}.keyboard{margin:10px auto 0;max-width:850px;display:grid;gap:5px}.key-row{display:flex;gap:5px;justify-content:center}.key{width:7.3%;min-width:0;height:clamp(26px,4.2vh,38px);padding:0;border:1px solid #ffffff44;border-bottom:3px solid #0006;border-radius:6px;color:#15232b;background:var(--accent);font:700 clamp(10px,1.8vw,15px) system-ui;cursor:pointer;touch-action:manipulation}.key.pressed,.key:active{filter:brightness(1.45);transform:translateY(2px);box-shadow:0 0 10px var(--accent)}.row-4 .key{width:42%}.legend{display:flex;gap:7px 15px;flex-wrap:wrap;justify-content:center;color:#cbd6db;font-size:12px;margin:9px auto 0}.legend-item{display:flex;align-items:center;gap:5px}.legend i{width:10px;height:10px;border-radius:3px;background:var(--accent)}.tip{text-align:center;color:#a9bdc7;font-size:.8rem;margin:6px 0 0}#status{color:#ffd49f;text-align:center;font-size:.8rem;margin:0}button:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:2px}@keyframes head{0%{transform:scale(.94);filter:brightness(1.55)}45%{transform:scale(1.045);filter:brightness(1.2)}100%{transform:scale(1)}}@keyframes wobble{0%{transform:rotate(-5deg) scaleY(.93);filter:brightness(1.4)}20%{transform:rotate(5deg) scaleY(1.05)}40%{transform:rotate(-3deg) scaleY(.97)}65%{transform:rotate(2deg)}85%{transform:rotate(-1deg)}100%{transform:rotate(0)}}@keyframes pulse{0%{opacity:1}100%{opacity:0}}@media(max-width:600px){main{padding:10px 8px}header{gap:6px}.controls{gap:6px}.controls button{padding:6px;font-size:.72rem}.stage svg{max-height:none}.key-row{gap:3px}.legend{gap:4px 9px;font-size:10px}.tip{font-size:11px}}@media(prefers-reduced-motion:reduce){.instrument.hit .moving{animation:none!important;filter:brightness(1.35)}.hit .pulse{animation:none;opacity:1}}
 
@@ -27,7 +27,32 @@
 @keyframes pedal-hit{0%{transform:scaleY(.9)}45%{transform:scaleY(1.02)}100%{transform:scaleY(1)}}
 @media(max-width:600px){.stage svg{max-height:none}.kit-name{font-size:17px}.kit-sub{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.hit .strike-wave{animation:none;opacity:0}.hit .pulse{animation:none;opacity:1}.instrument.hit.kick .pedal{animation:none}}
-</style></head><body><main><header><h1>🥁 Моите барабани <small>v1.3.1</small></h1><div class="controls"><span class="count">Удари: <strong id="count">0</strong></span><button id="reset" type="button">Нулирай</button><label>🔊 <input id="volume" type="range" min="0" max="100" value="60" aria-label="Сила на звука"></label><button id="fullscreen" type="button">Цял екран</button></div></header>
+
+.rhythm-panel{margin:10px 0 8px;padding:9px 12px;border:1px solid #536872;border-radius:12px;background:#1a2931}
+.rhythm-controls{display:flex;align-items:center;gap:8px 13px;flex-wrap:wrap;font-size:.8rem}
+.rhythm-controls button,.rhythm-controls select{font:inherit;color:#eef3f6;background:#2c414b;border:1px solid #607884;border-radius:7px;min-height:32px;padding:5px 8px;cursor:pointer}
+#rhythm-start{min-width:85px;background:#24695b;font-weight:700;border-color:#509d8b}
+#rhythm-start[aria-pressed=true]{background:#8c433e;border-color:#c47570}
+.tempo-control{display:flex;gap:6px;align-items:center;white-space:nowrap}.tempo-control label{min-width:62px;text-align:center}.tempo-control strong{font-size:1.04rem;font-variant-numeric:tabular-nums}
+.tempo-control button{min-width:30px;font-size:1rem;padding:3px 7px}.tempo-control input{width:95px}
+.rhythm-check,.rhythm-style,.backing-level{display:flex;align-items:center;gap:5px;white-space:nowrap}.rhythm-check input{width:17px;height:17px;accent-color:#69d7bd}.rhythm-controls input[type=range]{accent-color:#69d7bd}.backing-level input{width:65px}
+.rhythm-readout{display:flex;justify-content:center;align-items:center;gap:13px;font-size:.78rem;color:#c0d0d5;margin-top:8px;font-variant-numeric:tabular-nums}
+#beat-lights{display:flex;gap:7px}.beat-light{display:grid;place-items:center;width:25px;height:25px;border:1px solid #667b83;border-radius:50%;background:#293c45;color:#d0dde1;font-weight:700}.beat-light.active{background:#70d5b9;color:#102921;box-shadow:0 0 9px #70d5b988}.beat-light.accent.active{background:#ffd078;color:#452e0e;box-shadow:0 0 9px #ffd07888}
+.rhythm-status{font-size:.72rem;color:#adc2cb;text-align:center;margin:5px 0 0}
+@media(min-width:601px){.stage svg{max-height:53vh}}@media(max-width:600px){.rhythm-panel{padding:7px 8px}.rhythm-controls{gap:6px 9px;font-size:.73rem}.rhythm-controls button,.rhythm-controls select{min-height:30px}.tempo-control input{width:68px}.backing-level input{width:58px}.rhythm-readout{margin-top:5px}}
+</style></head><body><main><header><h1>🥁 Моите барабани <small>v1.4</small></h1><div class="controls"><span class="count">Удари: <strong id="count">0</strong></span><button id="reset" type="button">Нулирай</button><label>🔊 <input id="volume" type="range" min="0" max="100" value="60" aria-label="Сила на звука"></label><button id="fullscreen" type="button">Цял екран</button></div></header>
+<section class="rhythm-panel" aria-label="Метроном и музикален съпровод">
+ <div class="rhythm-controls">
+  <button id="rhythm-start" type="button" aria-pressed="false">▶ Старт</button>
+  <div class="tempo-control"><button id="tempo-minus" type="button" aria-label="Намали темпото">−</button><label for="tempo"><strong id="tempo-value">80</strong> BPM</label><button id="tempo-plus" type="button" aria-label="Увеличи темпото">+</button><input id="tempo" type="range" min="40" max="180" step="1" value="80" aria-label="Темпо в удара в минута"></div>
+  <label class="rhythm-check"><input id="metro-on" type="checkbox" checked> Метроном</label>
+  <label class="rhythm-check"><input id="backing-on" type="checkbox" checked> Съпровод</label>
+  <label class="rhythm-style">Стил <select id="rhythm-style"><option value="rock">Rock · 4/4</option><option value="pop">Pop · 4/4</option><option value="funk">Funk · 4/4</option><option value="waltz">Валс · 3/4</option></select></label>
+  <label class="backing-level">Съпровод <input id="rhythm-volume" type="range" min="0" max="100" value="45" aria-label="Сила на метронома и съпровода"></label>
+ </div>
+ <div class="rhythm-readout"><span id="rhythm-meter">4/4</span><div id="beat-lights" aria-label="Визуален метроном"></div><span id="rhythm-bar">Такт 1</span></div>
+ <p id="rhythm-status" role="status" class="rhythm-status">Избери стил и свири по ритъма.</p>
+</section>
 <section class="stage" aria-label="Барабанна установка"><svg viewBox="0 0 1000 565" xmlns="http://www.w3.org/2000/svg" aria-label="Акустична барабанна установка – осем инструмента"><defs>
 <radialGradient id="skin" cx="37%" cy="24%" r="80%"><stop stop-color="#fffef3"/><stop offset=".46" stop-color="#e8e7d9"/><stop offset=".82" stop-color="#d0d1c7"/><stop offset="1" stop-color="#a1aeb0"/></radialGradient>
 <radialGradient id="wear"><stop stop-color="#a6a8a0" stop-opacity=".45"/><stop offset=".6" stop-color="#b9b8aa" stop-opacity=".18"/><stop offset="1" stop-color="#c1beb0" stop-opacity="0"/></radialGradient>
@@ -190,4 +215,93 @@ document.querySelector("#reset").addEventListener("click",()=>{hits=0;countEl.te
 const fs=document.querySelector("#fullscreen");if(!document.documentElement.requestFullscreen)fs.hidden=true;
 fs.addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){status.textContent="Цял екран не е достъпен в този браузър."}});
 document.addEventListener("fullscreenchange",()=>{fs.textContent=document.fullscreenElement?"Изход от цял екран":"Цял екран"});
+
+/* Original instrumental practice loops. No drum samples in the accompaniment. */
+const rhythmStyles=Object.freeze({
+ rock:{beats:4,prog:[0,5,7,0],bass:[[0,0],[2,0],[4,7],[6,0]],chord:[0,4],gate:.77},
+ pop:{beats:4,prog:[0,9,5,7],bass:[[0,0],[3,7],[4,0],[6,7]],chord:[0,2,4,6],gate:.8},
+ funk:{beats:4,prog:[0,0,5,7],bass:[[0,0],[2,7],[3,12],[5,0],[6,7],[7,12]],chord:[1,3,5,7],gate:.36},
+ waltz:{beats:3,prog:[0,5,7,0],bass:[[0,0]],chord:[2,4],gate:.8}
+});
+const rhythmUI={start:document.querySelector("#rhythm-start"),tempo:document.querySelector("#tempo"),value:document.querySelector("#tempo-value"),minus:document.querySelector("#tempo-minus"),plus:document.querySelector("#tempo-plus"),metro:document.querySelector("#metro-on"),backing:document.querySelector("#backing-on"),style:document.querySelector("#rhythm-style"),volume:document.querySelector("#rhythm-volume"),meter:document.querySelector("#rhythm-meter"),lights:document.querySelector("#beat-lights"),bar:document.querySelector("#rhythm-bar"),status:document.querySelector("#rhythm-status")};
+let rhythmRunning=false,rhythmStarting=false,rhythmGeneration=0,rhythmTimer=null,rhythmBus=null,rhythmStep=0,rhythmNext=0;
+const rhythmNotes=new Set(),rhythmVisuals=new Set();
+function beatSeconds(){return 60/Math.max(40,Math.min(180,Number(rhythmUI.tempo.value)||80));}
+function rhythmStyle(){return rhythmStyles[rhythmUI.style.value]||rhythmStyles.rock;}
+function frequency(midi){return 440*Math.pow(2,(midi-69)/12);}
+function drawBeats(){
+ const beats=rhythmStyle().beats;
+ rhythmUI.meter.textContent=beats+"/4";rhythmUI.bar.textContent="Такт 1";rhythmUI.lights.replaceChildren();
+ for(let i=0;i<beats;i++){const light=document.createElement("span");light.className="beat-light"+(i===0?" accent":"");light.textContent=String(i+1);rhythmUI.lights.append(light);}
+}
+function showBeat(index,bar,time){
+ const generation=rhythmGeneration;
+ const timer=setTimeout(()=>{rhythmVisuals.delete(timer);if(!rhythmRunning||generation!==rhythmGeneration)return;[...rhythmUI.lights.children].forEach((el,i)=>el.classList.toggle("active",i===index));rhythmUI.bar.textContent="Такт "+(bar+1);},Math.max(0,(time-ctx.currentTime)*1000));
+ rhythmVisuals.add(timer);
+}
+function rhythmVoice(time,midi,duration,amp,type,bus,filterHz){
+ const o=ctx.createOscillator(),g=ctx.createGain();let filter;
+ o.type=type;o.frequency.value=frequency(midi);
+ g.gain.setValueAtTime(.0001,time);g.gain.linearRampToValueAtTime(amp,time+.004);
+ g.gain.exponentialRampToValueAtTime(Math.max(.0001,amp*.3),time+Math.max(.009,duration*.55));
+ g.gain.exponentialRampToValueAtTime(.0001,time+duration);
+ if(filterHz){filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=filterHz;o.connect(filter).connect(g);}else o.connect(g);
+ g.connect(bus);const voice={o,g,filter};rhythmNotes.add(voice);
+ o.onended=()=>{rhythmNotes.delete(voice);o.disconnect();g.disconnect();if(filter)filter.disconnect();};
+ o.start(time);o.stop(time+duration+.01);
+}
+function scheduleRhythmStep(step,time){
+ const style=rhythmStyle(),perBar=style.beats*2,pos=step%perBar,bar=Math.floor(step/perBar),beat=beatSeconds();
+ if(pos%2===0){showBeat(pos/2,bar,time);if(rhythmUI.metro.checked)rhythmVoice(time,pos===0?91:84,.045,pos===0?.12:.07,"sine",rhythmBus);}
+ if(!rhythmUI.backing.checked)return;
+ const root=style.prog[bar%style.prog.length],minor=root===9,third=minor?3:4;
+ for(const [at,note] of style.bass){if(at===pos)rhythmVoice(time,36+root+note,beat*.48,.18,"triangle",rhythmBus,800);}
+ if(style.chord.includes(pos)){
+  for(const note of [0,third,7])rhythmVoice(time,60+root+note,beat*style.gate,.04,"triangle",rhythmBus,1800);
+ }
+}
+function scheduler(){
+ if(!rhythmRunning||!ctx||ctx.state!=="running")return;
+ const interval=beatSeconds()/2,now=ctx.currentTime;
+ // If the tab stalls, skip expired subdivisions instead of firing a burst.
+ if(rhythmNext<now-.06){const skipped=Math.ceil((now+.02-rhythmNext)/interval);rhythmStep+=skipped;rhythmNext+=skipped*interval;}
+ while(rhythmNext<now+.10){scheduleRhythmStep(rhythmStep++,Math.max(now+.006,rhythmNext));rhythmNext+=interval;}
+}
+function stopRhythm(){
+ rhythmGeneration++;rhythmRunning=false;rhythmStarting=false;
+ if(rhythmTimer!==null){clearInterval(rhythmTimer);rhythmTimer=null;}
+ for(const timer of rhythmVisuals)clearTimeout(timer);rhythmVisuals.clear();
+ if(rhythmBus){rhythmBus.gain.cancelScheduledValues(ctx.currentTime);rhythmBus.gain.setValueAtTime(0,ctx.currentTime);}
+ for(const voice of rhythmNotes){try{voice.o.stop();}catch(e){}try{voice.g.disconnect();}catch(e){}}
+ rhythmNotes.clear();if(rhythmBus){rhythmBus.disconnect();rhythmBus=null;}
+ rhythmUI.start.textContent="▶ Старт";rhythmUI.start.setAttribute("aria-pressed","false");
+ drawBeats();rhythmUI.status.textContent="Избери стил и свири по ритъма.";
+}
+async function startRhythm(){
+ if(rhythmRunning||rhythmStarting)return;
+ if(!rhythmUI.metro.checked&&!rhythmUI.backing.checked){rhythmUI.status.textContent="Включи метроном или съпровод.";return;}
+ const generation=++rhythmGeneration;rhythmStarting=true;
+ rhythmUI.start.textContent="■ Стоп";rhythmUI.start.setAttribute("aria-pressed","true");rhythmUI.status.textContent="Подготвяне на звука…";
+ try{
+  await ready();if(generation!==rhythmGeneration)return;
+  if(ctx.state!=="running")throw Error("Audio context not running");
+  rhythmBus=ctx.createGain();rhythmBus.gain.value=Number(rhythmUI.volume.value)/100;rhythmBus.connect(master);
+  rhythmStep=0;rhythmNext=ctx.currentTime+.055;rhythmStarting=false;rhythmRunning=true;
+  rhythmUI.status.textContent="Свири сам на барабаните – съпроводът е бас и акорди.";
+  scheduler();rhythmTimer=setInterval(scheduler,25);
+ }catch(e){if(generation===rhythmGeneration){stopRhythm();rhythmUI.status.textContent="Не може да стартира звукът. Натисни Старт отново.";}}
+}
+function updateTempo(value){rhythmUI.tempo.value=String(Math.max(40,Math.min(180,Number(value)||80)));rhythmUI.value.textContent=rhythmUI.tempo.value;}
+function changeRhythmStyle(){const restart=rhythmRunning||rhythmStarting;stopRhythm();if(restart)void startRhythm();}
+rhythmUI.start.addEventListener("click",()=>{rhythmUI.start.blur();if(rhythmRunning||rhythmStarting)stopRhythm();else void startRhythm();});
+rhythmUI.tempo.addEventListener("input",()=>updateTempo(rhythmUI.tempo.value));
+rhythmUI.minus.addEventListener("click",()=>{updateTempo(Number(rhythmUI.tempo.value)-5);rhythmUI.minus.blur();});
+rhythmUI.plus.addEventListener("click",()=>{updateTempo(Number(rhythmUI.tempo.value)+5);rhythmUI.plus.blur();});
+rhythmUI.style.addEventListener("change",()=>{changeRhythmStyle();rhythmUI.style.blur();});
+for(const el of [rhythmUI.metro,rhythmUI.backing])el.addEventListener("change",()=>{if(!rhythmUI.metro.checked&&!rhythmUI.backing.checked)stopRhythm();el.blur();});
+rhythmUI.volume.addEventListener("input",()=>{if(rhythmBus)rhythmBus.gain.setTargetAtTime(Number(rhythmUI.volume.value)/100,ctx.currentTime,.02);});
+for(const el of [rhythmUI.tempo,rhythmUI.volume])el.addEventListener("pointerup",()=>el.blur());
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&(rhythmRunning||rhythmStarting))stopRhythm();});
+window.addEventListener("pagehide",()=>{if(rhythmRunning||rhythmStarting)stopRhythm();});
+drawBeats();
 </script></body></html>

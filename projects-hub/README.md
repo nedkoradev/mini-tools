@@ -4,6 +4,7 @@
 
 - [Табло](https://nedkoradev.github.io/mini-tools/projects-hub/)
 - [Общ преглед](PROJECTS_OVERVIEW.md)
+- [Архитектура — кой какво прави](https://nedkoradev.github.io/mini-tools/projects-hub/architecture.html)
 - [Архитектурни стандарти](ARCHITECTURE_STANDARDS.md)
 - [Стандарт за разработка](DEVELOPMENT_STANDARDS.md)
 - [Разходи](COSTS.md)
@@ -11,7 +12,7 @@
 ## Актуализация
 
 `projects.json` е единственият източник за таблото и генерираните Markdown брифинги.
-Промени само него и изпълни с Node.js 20+:
+Полета `architectureRoles` и `architectureFlow` описват ролите и връзките за всеки проект; маркирай целевите компоненти като планирани. Промени само него и изпълни с Node.js 20+:
 
 ```sh
 node projects-hub/generate.mjs

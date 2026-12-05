@@ -23,7 +23,34 @@
       "notes": "Версията е потвърдена в main, не от живия сайт. Legacy v2 е отделен продукт.",
       "checked": "2026-12-05",
       "commit": "8be6826b38a5b4bc7641835c73599028f1201b24",
-      "commitDate": "2026-12-04"
+      "commitDate": "2026-12-04",
+      "architectureFlow": "Потребител → 3D редактор → Cloud Run API → Firestore. Firebase Auth удостоверява потребителя; GitHub Actions публикува проверената версия.",
+      "architectureRoles": [
+        {
+          "name": "HTML / CSS / JavaScript",
+          "description": "Интерфейс, редактори и действия на потребителя."
+        },
+        {
+          "name": "Three.js",
+          "description": "Рисува и управлява 3D сцената в браузъра."
+        },
+        {
+          "name": "Cloud Run",
+          "description": "Изпълнява сървърната логика и обслужва версия 3."
+        },
+        {
+          "name": "Firebase Authentication",
+          "description": "Идентифицира потребителя при вход."
+        },
+        {
+          "name": "Firestore",
+          "description": "Съхранява проектите, библиотеката и материалите."
+        },
+        {
+          "name": "GitHub / Actions",
+          "description": "Пази кода; проверява и публикува одобрени версии."
+        }
+      ]
     },
     {
       "id": "family-albums",
@@ -45,7 +72,22 @@
       "notes": "Няма публично копие на частни планове, код или инфраструктура.",
       "checked": "2026-12-05",
       "commit": null,
-      "commitDate": null
+      "commitDate": null,
+      "architectureFlow": "Потребител → приложение за албуми → облачни услуги. Точните връзки и доставчици не са публикувани тук.",
+      "architectureRoles": [
+        {
+          "name": "Уеб приложение",
+          "description": "Интерфейс за организиране и споделяне на снимки."
+        },
+        {
+          "name": "Облачни услуги",
+          "description": "Обслужват приложението; конкретната конфигурация е частна."
+        },
+        {
+          "name": "Частна документация",
+          "description": "Източник за точния начин на съхранение, достъп и публикуване."
+        }
+      ]
     },
     {
       "id": "myhealth-tracker",
@@ -68,7 +110,30 @@
       "notes": "Версия по CHANGELOG; реално внедряване не е проверено.",
       "checked": "2026-12-05",
       "commit": "6ef95e92b4158376cbd8477a8cb39d0e890376d8",
-      "commitDate": "2026-12-05"
+      "commitDate": "2026-12-05",
+      "architectureFlow": "Текущ прототип: браузър → Firebase Auth / Firestore. Целева архитектура: браузър → Cloud Run API → Firestore и R2.",
+      "architectureRoles": [
+        {
+          "name": "HTML / CSS / JavaScript (текущо)",
+          "description": "Представя досието и обработва данни и документи в браузъра."
+        },
+        {
+          "name": "Firebase Auth / Firestore (текущо; внедряването не е сверено)",
+          "description": "Идентичност и структурирани записи."
+        },
+        {
+          "name": "Cloud Run (целево)",
+          "description": "Сървърна логика и контролирани операции през API."
+        },
+        {
+          "name": "Cloudflare R2 (целево)",
+          "description": "Частно съхранение на оригинални файлове."
+        },
+        {
+          "name": "GitHub / Actions (целево за CI/CD)",
+          "description": "Код, преглед, автоматични тестове и публикация."
+        }
+      ]
     },
     {
       "id": "my-tennis-diary",
@@ -91,7 +156,30 @@
       "notes": "Версия от main; живото публикуване не е проверено.",
       "checked": "2026-12-05",
       "commit": "3b5c6d3d1587ddc4133a6a931cfa8980fcb55f8d",
-      "commitDate": "2026-11-19"
+      "commitDate": "2026-11-19",
+      "architectureFlow": "GitHub Pages → браузър / PWA → Firebase Auth и Firestore. Garmin FIT файловете се обработват локално.",
+      "architectureRoles": [
+        {
+          "name": "HTML / CSS / JS + PWA",
+          "description": "Дневник, статистика и инсталиране като уеб приложение."
+        },
+        {
+          "name": "GitHub Pages",
+          "description": "Предоставя статичния сайт."
+        },
+        {
+          "name": "Firebase Authentication",
+          "description": "Удостоверява акаунта."
+        },
+        {
+          "name": "Firestore",
+          "description": "Синхронизира дневника между устройствата."
+        },
+        {
+          "name": "FIT анализатор",
+          "description": "Извлича и анализира Garmin данни в браузъра."
+        }
+      ]
     },
     {
       "id": "ils-flight-analysis",
@@ -113,7 +201,26 @@
       "notes": "Аналитичен инструмент; не доказва съответствие на ILS или качество на сигнала.",
       "checked": "2026-12-05",
       "commit": "1e023b8ec0aead11153f604ad49632f922707563",
-      "commitDate": "2026-11-06"
+      "commitDate": "2026-11-06",
+      "architectureFlow": "CSV / KML → браузър → обработка на траектории → графики. GitHub Pages предоставя приложението; няма backend.",
+      "architectureRoles": [
+        {
+          "name": "HTML / JavaScript",
+          "description": "Въвеждане, импорт и изчисляване на отклоненията."
+        },
+        {
+          "name": "Chart.js",
+          "description": "Визуализира резултатите."
+        },
+        {
+          "name": "GitHub Pages",
+          "description": "Хоства статичния инструмент."
+        },
+        {
+          "name": "Node.js / Chromium",
+          "description": "Автоматизирани проверки на изчисленията и интерфейса."
+        }
+      ]
     },
     {
       "id": "family-planner",
@@ -135,7 +242,22 @@
       "notes": "Не са включени семейни събития или имена.",
       "checked": "2026-12-05",
       "commit": "461b092d329df4b186f9d41a6084a7479febaef2",
-      "commitDate": "2026-10-30"
+      "commitDate": "2026-10-30",
+      "architectureFlow": "Потребител → PWA календар → визуализация на събития. Съхранението и хостингът не са потвърдени в регистъра.",
+      "architectureRoles": [
+        {
+          "name": "HTML / JavaScript",
+          "description": "Показва календара и обработва потребителските действия."
+        },
+        {
+          "name": "PWA",
+          "description": "Позволява поведение като уеб приложение."
+        },
+        {
+          "name": "Съхранение / хостинг",
+          "description": "Няма потвърдени детайли в публичния брифинг."
+        }
+      ]
     },
     {
       "id": "drum-machine",
@@ -157,7 +279,26 @@
       "notes": "Версия от HTML в main.",
       "checked": "2026-12-05",
       "commit": "e610407e32e55ff1031c419956d7d272df62ae2b",
-      "commitDate": "2026-12-02"
+      "commitDate": "2026-12-02",
+      "architectureFlow": "GitHub Pages → браузър → управление на ритъма → Web Audio → звук.",
+      "architectureRoles": [
+        {
+          "name": "HTML / CSS / JavaScript",
+          "description": "Контроли, метроном и ритми."
+        },
+        {
+          "name": "SVG",
+          "description": "Изобразява интерактивния комплект."
+        },
+        {
+          "name": "Web Audio API",
+          "description": "Генерира и възпроизвежда звук в браузъра."
+        },
+        {
+          "name": "GitHub Pages",
+          "description": "Предоставя статичния инструмент."
+        }
+      ]
     },
     {
       "id": "ned-home",
@@ -179,7 +320,26 @@
       "notes": "Не се публикуват адреси, устройства или локални мрежови настройки.",
       "checked": "2026-12-05",
       "commit": "e610407e32e55ff1031c419956d7d272df62ae2b",
-      "commitDate": "2026-12-02"
+      "commitDate": "2026-12-02",
+      "architectureFlow": "Локален браузър / Android дисплей ↔ локално приложение. Конкретни устройства, адреси и настройки не се публикуват.",
+      "architectureRoles": [
+        {
+          "name": "Локален уеб интерфейс",
+          "description": "Показва таблото и предлага управление."
+        },
+        {
+          "name": "Python",
+          "description": "Сървърна логика на локалното приложение."
+        },
+        {
+          "name": "Docker",
+          "description": "Пакетира приложението за локално изпълнение."
+        },
+        {
+          "name": "Android companion",
+          "description": "Предоставя отделен дисплеен интерфейс."
+        }
+      ]
     },
     {
       "id": "cadastre-earth",
@@ -201,7 +361,26 @@
       "notes": "Версия от HTML в main.",
       "checked": "2026-12-05",
       "commit": "e610407e32e55ff1031c419956d7d272df62ae2b",
-      "commitDate": "2026-12-02"
+      "commitDate": "2026-12-02",
+      "architectureFlow": "Входни данни → браузър и карта → KML файл → Google Earth.",
+      "architectureRoles": [
+        {
+          "name": "HTML / JavaScript",
+          "description": "Обработва входните данни и създава изходния файл."
+        },
+        {
+          "name": "Leaflet",
+          "description": "Интерактивна карта за визуализация."
+        },
+        {
+          "name": "KML",
+          "description": "Формат за пренос на координати и геометрия."
+        },
+        {
+          "name": "Google Earth",
+          "description": "Отваря и визуализира експортирания KML."
+        }
+      ]
     },
     {
       "id": "transport-optimizer",
@@ -223,7 +402,26 @@
       "notes": "Не гарантира глобален минимум, товароносимост или безопасност.",
       "checked": "2026-12-05",
       "commit": "e610407e32e55ff1031c419956d7d272df62ae2b",
-      "commitDate": "2026-12-02"
+      "commitDate": "2026-12-02",
+      "architectureFlow": "Входни размери → алгоритъм за подреждане → графичен изглед → JSON експорт.",
+      "architectureRoles": [
+        {
+          "name": "HTML / JavaScript",
+          "description": "Въвеждане и обработка на детайлите."
+        },
+        {
+          "name": "Евристичен алгоритъм",
+          "description": "Предлага подреждане без гаранция за оптималност."
+        },
+        {
+          "name": "Canvas",
+          "description": "Визуализира геометрията и позициите."
+        },
+        {
+          "name": "JSON",
+          "description": "Формат за експорт на резултатите."
+        }
+      ]
     }
   ]
 }

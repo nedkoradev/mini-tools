@@ -1,0 +1,229 @@
+{
+  "schema": 1,
+  "projects": [
+    {
+      "id": "nediq",
+      "name": "NED-IQ",
+      "status": "active",
+      "version": "3.0.60",
+      "repo": "https://github.com/nedkoradev/kitchen-calculator",
+      "path": "",
+      "url": "https://nediq.eu/",
+      "goal": "Проектиране на мебели, материали, разкрой и транспорт.",
+      "architecture": "HTML/CSS/JS, Three.js, Cloud Run, Firebase Auth, Firestore, GitHub Actions.",
+      "done": [
+        "Мебелен конструктор, библиотека, разкрой и транспорт.",
+        "PR #220 е слят в main: управление на галерията."
+      ],
+      "next": [
+        "Свери публичния release.json с main и провери последната публикация.",
+        "Продължи UX и редактора според актуалната документация."
+      ],
+      "source": "PROJECT_CONTEXT.md",
+      "notes": "Версията е потвърдена в main, не от живия сайт. Legacy v2 е отделен продукт.",
+      "checked": "2026-12-05",
+      "commit": "8be6826b38a5b4bc7641835c73599028f1201b24",
+      "commitDate": "2026-12-04"
+    },
+    {
+      "id": "family-albums",
+      "name": "Family Albums",
+      "status": "development",
+      "version": "Не е потвърдена",
+      "repo": null,
+      "path": "",
+      "url": null,
+      "goal": "Лесно организиране и споделяне на семейни фотоалбуми.",
+      "architecture": "Облачна архитектура; конкретните детайли са в частната документация.",
+      "done": [
+        "Има отделен проект с частно хранилище."
+      ],
+      "next": [
+        "Прегледай частната документация в оторизиран чат; потвърди текущия етап и следващата задача."
+      ],
+      "source": null,
+      "notes": "Няма публично копие на частни планове, код или инфраструктура.",
+      "checked": "2026-12-05",
+      "commit": null,
+      "commitDate": null
+    },
+    {
+      "id": "myhealth-tracker",
+      "name": "MyHealth Tracker",
+      "status": "development",
+      "version": "0.104",
+      "repo": "https://github.com/nedkoradev/myhealth-tracker",
+      "path": "",
+      "url": null,
+      "goal": "Управление на здравно досие, документи и графики.",
+      "architecture": "Текущ уеб прототип; целева архитектура Cloud Run, Firebase, Firestore и R2, съгласно публичните документи.",
+      "done": [
+        "PR #1 с професионални стандарти и архитектура е слят на 05.12.2026.",
+        "Документационната промяна не е нов runtime release."
+      ],
+      "next": [
+        "Продължи по PROJECT_CONTEXT.md и пътната карта; използвай синтетични данни при тестове."
+      ],
+      "source": "PROJECT_CONTEXT.md",
+      "notes": "Версия по CHANGELOG; реално внедряване не е проверено.",
+      "checked": "2026-12-05",
+      "commit": "6ef95e92b4158376cbd8477a8cb39d0e890376d8",
+      "commitDate": "2026-12-05"
+    },
+    {
+      "id": "my-tennis-diary",
+      "name": "My Tennis Diary",
+      "status": "active",
+      "version": "1.5.4",
+      "repo": "https://github.com/nedkoradev/tennis-training-analysis",
+      "path": "",
+      "url": "https://mytennisdiary.eu/",
+      "goal": "Дневник на тенис мачове, статистика и Garmin анализ.",
+      "architecture": "PWA, HTML/CSS/JS, GitHub Pages, Firebase Auth и Firestore.",
+      "done": [
+        "PR #14: компактна заглавна лента.",
+        "Локален Garmin FIT анализатор и синхронизация."
+      ],
+      "next": [
+        "Уточни полезните Garmin показатели и подобри анализа на тренировките."
+      ],
+      "source": "AGENTS.md",
+      "notes": "Версия от main; живото публикуване не е проверено.",
+      "checked": "2026-12-05",
+      "commit": "3b5c6d3d1587ddc4133a6a931cfa8980fcb55f8d",
+      "commitDate": "2026-11-19"
+    },
+    {
+      "id": "ils-flight-analysis",
+      "name": "ILS Flight Analysis",
+      "status": "active",
+      "version": "1.1.17",
+      "repo": "https://github.com/nedkoradev/ils-flight-analysis",
+      "path": "",
+      "url": "https://nedkoradev.github.io/ils-flight-analysis/",
+      "goal": "Визуализация на ADS-B траектории при ILS подходи.",
+      "architecture": "Статичен HTML/JS, GitHub Pages; тестове Node и Chromium.",
+      "done": [
+        "LOC/GP визуализация, CSV/KML импорт и корекция на височинния референт."
+      ],
+      "next": [
+        "Подобри KML валидирането и сегментирането на непосредствено последователни подходи."
+      ],
+      "source": "README.md",
+      "notes": "Аналитичен инструмент; не доказва съответствие на ILS или качество на сигнала.",
+      "checked": "2026-12-05",
+      "commit": "1e023b8ec0aead11153f604ad49632f922707563",
+      "commitDate": "2026-11-06"
+    },
+    {
+      "id": "family-planner",
+      "name": "Family Planner",
+      "status": "prototype",
+      "version": "0.47",
+      "repo": "https://github.com/nedkoradev/family-planner",
+      "path": "",
+      "url": null,
+      "goal": "Семеен календар и планиране на отсъствия.",
+      "architecture": "HTML/JavaScript PWA.",
+      "done": [
+        "Годишен календар и цветни индикатори за участниците; v0.47."
+      ],
+      "next": [
+        "Прегледай текущите функции и планирай следващото подобрение."
+      ],
+      "source": "README.md",
+      "notes": "Не са включени семейни събития или имена.",
+      "checked": "2026-12-05",
+      "commit": "461b092d329df4b186f9d41a6084a7479febaef2",
+      "commitDate": "2026-10-30"
+    },
+    {
+      "id": "drum-machine",
+      "name": "Drum Machine",
+      "status": "active",
+      "version": "1.4.3",
+      "repo": "https://github.com/nedkoradev/mini-tools",
+      "path": "drum-machine",
+      "url": "https://nedkoradev.github.io/mini-tools/drum-machine/",
+      "goal": "Виртуални барабани за упражняване на ритми.",
+      "architecture": "HTML/CSS/JS, SVG и Web Audio; GitHub Pages.",
+      "done": [
+        "Метроном, ритми, интерактивен комплект, централизирана клавиатура."
+      ],
+      "next": [
+        "Провери аудиото на мобилни устройства и доработи тембрите."
+      ],
+      "source": "drum-machine/index.html",
+      "notes": "Версия от HTML в main.",
+      "checked": "2026-12-05",
+      "commit": "e610407e32e55ff1031c419956d7d272df62ae2b",
+      "commitDate": "2026-12-02"
+    },
+    {
+      "id": "ned-home",
+      "name": "NED Home",
+      "status": "personal",
+      "version": "Не е потвърдена",
+      "repo": "https://github.com/nedkoradev/mini-tools",
+      "path": "ned-home",
+      "url": null,
+      "goal": "Локално табло за домашна автоматизация.",
+      "architecture": "Локален уеб интерфейс, Python, Docker; Android display companion.",
+      "done": [
+        "Код, release marker, updater и тестове; отделен Android wrapper."
+      ],
+      "next": [
+        "Провери последната инсталирана локална версия и планирай подобрения."
+      ],
+      "source": null,
+      "notes": "Не се публикуват адреси, устройства или локални мрежови настройки.",
+      "checked": "2026-12-05",
+      "commit": "e610407e32e55ff1031c419956d7d272df62ae2b",
+      "commitDate": "2026-12-02"
+    },
+    {
+      "id": "cadastre-earth",
+      "name": "Кадастър → Google Earth",
+      "status": "prototype",
+      "version": "0.9.6",
+      "repo": "https://github.com/nedkoradev/mini-tools",
+      "path": "cadastre-earth",
+      "url": "https://nedkoradev.github.io/mini-tools/cadastre-earth/",
+      "goal": "Прехвърляне на кадастрални координати и контури към Google Earth.",
+      "architecture": "Статичен HTML/JS, Leaflet, KML.",
+      "done": [
+        "Импорт на изображение и износ в KML."
+      ],
+      "next": [
+        "Провери разпознаването и точността със синтетични примери."
+      ],
+      "source": "cadastre-earth/index.html",
+      "notes": "Версия от HTML в main.",
+      "checked": "2026-12-05",
+      "commit": "e610407e32e55ff1031c419956d7d272df62ae2b",
+      "commitDate": "2026-12-02"
+    },
+    {
+      "id": "transport-optimizer",
+      "name": "NED-IQ Transport Lab",
+      "status": "prototype",
+      "version": "0.16",
+      "repo": "https://github.com/nedkoradev/mini-tools",
+      "path": "transport-optimizer",
+      "url": "https://nedkoradev.github.io/mini-tools/transport-optimizer/",
+      "goal": "Експериментално подреждане на мебелни детайли за транспорт.",
+      "architecture": "HTML/JS, Canvas, евристична оптимизация.",
+      "done": [
+        "3D изглед, слоеве, геометрична опора и JSON експорт."
+      ],
+      "next": [
+        "Сравни алгоритмите с NED-IQ само при нужда; регресионни тестове."
+      ],
+      "source": "transport-optimizer/index.html",
+      "notes": "Не гарантира глобален минимум, товароносимост или безопасност.",
+      "checked": "2026-12-05",
+      "commit": "e610407e32e55ff1031c419956d7d272df62ae2b",
+      "commitDate": "2026-12-02"
+    }
+  ]
+}

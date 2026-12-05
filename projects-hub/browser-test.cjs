@@ -16,6 +16,17 @@ const assert=require('node:assert/strict');
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/My Tennis Diary/);
   await page.locator('#search').fill('');assert.equal(await page.locator('.project').count(),total);
   for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:850});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow at '+width)}
+  await page.getByRole('link',{name:'Архитектура →',exact:true}).click();
+  await page.waitForSelector('.arch-project');assert.equal(await page.locator('.arch-project').count(),total);
+  assert.equal(await page.locator('.arch-project').filter({has:page.locator('dl dt')}).count(),total);
+  await page.getByRole('navigation',{name:'Избери проект'}).getByRole('link',{name:'NED-IQ',exact:true}).click();
+  await page.waitForURL('**/architecture.html#nediq');
+  assert.ok(await page.locator('#nediq').getByText('Cloud Run',{exact:true}).isVisible());
+  for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:850});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'architecture overflow at '+width)}
+  await page.getByRole('link',{name:'← My Projects Hub'}).click();await page.waitForSelector('.project');
+  await page.locator('.project').filter({has:page.getByRole('heading',{name:'My Tennis Diary',exact:true})}).getByRole('link',{name:'Архитектура',exact:true}).click();
+  await page.waitForURL('**/architecture.html#my-tennis-diary');await page.locator('#my-tennis-diary').waitFor();
+  await page.getByRole('link',{name:'← My Projects Hub'}).click();await page.waitForSelector('.project');
   assert.deepEqual(errors,[]);
   for(const href of await page.locator('a[href^="projects/"]').evaluateAll(xs=>xs.map(a=>a.href)))assert.equal((await page.request.get(href)).status(),200);
   console.log('Browser checks passed');

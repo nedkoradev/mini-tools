@@ -24,8 +24,26 @@ const assert=require('node:assert/strict');
   assert.ok(await page.locator('#nediq').getByText('Cloud Run',{exact:true}).isVisible());
   for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:850});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'architecture overflow at '+width)}
   await page.getByRole('link',{name:'← My Projects Hub'}).click();await page.waitForSelector('.project');
-  await page.locator('.project').filter({has:page.getByRole('heading',{name:'My Tennis Diary',exact:true})}).getByRole('link',{name:'Архитектура',exact:true}).click();
-  await page.waitForURL('**/architecture.html#my-tennis-diary');await page.locator('#my-tennis-diary').waitFor();
+  const architectureLinks=await page.locator('.project a[href^="architecture.html?project="]').evaluateAll(xs=>xs.map(a=>a.href));
+  assert.equal(architectureLinks.length,total);
+  await page.locator('.project').filter({has:page.getByRole('heading',{name:'NED-IQ',exact:true})}).getByRole('link',{name:'Архитектура',exact:true}).click();
+  await page.waitForURL('**/architecture.html?project=nediq');await page.locator('#nediq').waitFor();
+  assert.equal(await page.locator('.arch-project').count(),1);
+  assert.equal(await page.locator('#architecture-general,#architecture-nav').count(),0);
+  assert.equal(await page.locator('h1').textContent(),'Архитектура · NED-IQ');
+  for(const href of architectureLinks){
+   await page.goto(href);await page.waitForSelector('.arch-project');
+   const id=new URL(href).searchParams.get('project');
+   assert.equal(await page.locator('.arch-project').count(),1);
+   assert.equal(await page.locator('.arch-project').getAttribute('id'),id);
+   assert.equal(await page.locator('#architecture-general,#architecture-nav').count(),0);
+   for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:850});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'project architecture overflow at '+width)}
+  }
+  await page.goto('http://127.0.0.1:8769/projects-hub/architecture.html?project=unknown');
+  await page.getByText('Проектът не е намерен.',{exact:false}).waitFor();
+  assert.equal(await page.locator('.arch-project').count(),0);
+  await page.getByRole('link',{name:'Към общата архитектура'}).click();await page.waitForSelector('.arch-project');
+  assert.equal(await page.locator('.arch-project').count(),total);
   await page.getByRole('link',{name:'← My Projects Hub'}).click();await page.waitForSelector('.project');
   assert.deepEqual(errors,[]);
   for(const href of await page.locator('a[href^="projects/"]').evaluateAll(xs=>xs.map(a=>a.href)))assert.equal((await page.request.get(href)).status(),200);

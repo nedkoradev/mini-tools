@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
-  const page=await browser.newPage({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']});
+  const page=await browser.newPage({viewport:{width:390,height:844}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8769/projects-hub/');
   await page.waitForSelector('.project');
@@ -12,8 +12,35 @@ const assert=require('node:assert/strict');
   await page.locator('#filter').selectOption('');
   await page.locator('#search').fill('Garmin');assert.equal(await page.locator('.project').count(),1);
   await page.locator('summary').click();await page.getByText('Архитектура',{exact:true}).first().waitFor();
-  await page.getByRole('button',{name:'Копирай задача'}).click();await page.getByText('Копирана задача: My Tennis Diary').waitFor();
-  assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/My Tennis Diary/);
+  assert.equal(await page.getByRole('button',{name:'Копирай задача'}).count(),0);
+  await page.getByRole('button',{name:'Следващи стъпки'}).click();
+  const dialog=page.getByRole('dialog');await dialog.waitFor();
+  assert.match(await dialog.locator('h2').textContent(),/My Tennis Diary/);
+  for(const text of ['Тестова задача 1','Тестова задача 2']){
+   await dialog.getByRole('button',{name:'+ Нова задача'}).click();
+   await dialog.locator('textarea').fill(text);await dialog.getByRole('button',{name:'Запази',exact:true}).click();
+  }
+  assert.equal(await dialog.locator('.tasks-list .task-box').count(),2);
+  const first=dialog.locator('.tasks-list .task-box').first();
+  await first.getByRole('checkbox').check();
+  assert.ok(await first.locator('.task-text').evaluate(e=>getComputedStyle(e).textDecorationLine.includes('line-through')));
+  await dialog.getByRole('button',{name:'Затвори'}).click();
+  await page.reload();await page.waitForSelector('.project');
+  await page.locator('#search').fill('Garmin');await page.getByRole('button',{name:'Следващи стъпки'}).click();
+  assert.equal(await dialog.locator('.tasks-list .task-box').count(),2);
+  assert.ok(await first.getByRole('checkbox').isChecked());
+  await first.getByRole('checkbox').uncheck();
+  await first.getByRole('button',{name:'Редактирай'}).click();await dialog.locator('textarea').fill('Редактирана задача');await dialog.getByRole('button',{name:'Запази',exact:true}).click();
+  assert.equal(await first.locator('.task-text').textContent(),'Редактирана задача');
+  page.once('dialog',d=>d.accept());await first.getByRole('button',{name:'Изтрий'}).click();
+  assert.equal(await dialog.locator('.tasks-list .task-box').count(),1);
+  await dialog.getByRole('button',{name:'Затвори'}).click();
+  await page.locator('#search').fill('Family Albums');await page.getByRole('button',{name:'Следващи стъпки'}).click();
+  assert.equal(await dialog.locator('.tasks-list .task-box').count(),0);
+  await dialog.getByRole('button',{name:'+ Нова задача'}).click();
+  await dialog.locator('textarea').fill('Отделна задача');await dialog.getByRole('button',{name:'Запази',exact:true}).click();
+  for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:850});assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'task dialog overflow at '+width)}
+  await dialog.getByRole('button',{name:'Затвори'}).click();
   await page.locator('#search').fill('');assert.equal(await page.locator('.project').count(),total);
   for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:850});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow at '+width)}
   await page.getByRole('link',{name:'Архитектура →',exact:true}).click();

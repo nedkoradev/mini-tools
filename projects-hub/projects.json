@@ -58,7 +58,74 @@
           "name": "Firestore",
           "description": "Частно съхранение по потребител и проект с правила за достъп. Публикувано и проверено в PR #24."
         }
-      ]
+      ],
+      "documentation": {
+        "checked": "2026-12-06",
+        "entries": [
+          {
+            "name": "AGENTS.md",
+            "status": "present",
+            "path": "projects-hub/AGENTS.md"
+          },
+          {
+            "name": "PROJECT_CONTEXT.md",
+            "status": "partial",
+            "path": "projects-hub/projects/projects-hub.md",
+            "note": "Генериран брифинг вместо отделен PROJECT_CONTEXT.md."
+          },
+          {
+            "name": "README.md",
+            "status": "present",
+            "path": "projects-hub/README.md"
+          },
+          {
+            "name": "ARCHITECTURE.md",
+            "status": "present",
+            "path": "projects-hub/ARCHITECTURE_STANDARDS.md",
+            "note": "Архитектурни стандарти и индивидуална архитектура."
+          },
+          {
+            "name": "UI-DESIGN-SYSTEM.md",
+            "status": "missing"
+          },
+          {
+            "name": "UX-SPECIFICATION.md",
+            "status": "missing"
+          },
+          {
+            "name": "UI-COMPONENTS.md",
+            "status": "missing"
+          },
+          {
+            "name": "CHANGELOG.md",
+            "status": "missing"
+          },
+          {
+            "name": "TESTING.md",
+            "status": "partial",
+            "path": "projects-hub/DEVELOPMENT_STANDARDS.md",
+            "note": "Има автоматизирани проверки и общ процес за тестове."
+          },
+          {
+            "name": "DEPLOYMENT.md",
+            "status": "partial",
+            "path": "projects-hub/DEVELOPMENT_STANDARDS.md",
+            "note": "Обща процедура за публикуване."
+          },
+          {
+            "name": "SECURITY-PRIVACY.md",
+            "status": "partial",
+            "path": "projects-hub/AGENTS.md",
+            "note": "Общи правила за поверителност; облачните правила са в My Tools."
+          },
+          {
+            "name": "DATA-MODEL.md",
+            "status": "partial",
+            "path": "projects-hub/README.md",
+            "note": "Описано е съхранението на лични задачи."
+          }
+        ]
+      }
     },
     {
       "id": "nediq",
@@ -109,7 +176,77 @@
           "name": "GitHub / Actions",
           "description": "Пази кода; проверява и публикува одобрени версии."
         }
-      ]
+      ],
+      "documentation": {
+        "checked": "2026-12-06",
+        "entries": [
+          {
+            "name": "AGENTS.md",
+            "status": "present",
+            "path": "AGENTS.md"
+          },
+          {
+            "name": "PROJECT_CONTEXT.md",
+            "status": "present",
+            "path": "PROJECT_CONTEXT.md"
+          },
+          {
+            "name": "README.md",
+            "status": "present",
+            "path": "README.md"
+          },
+          {
+            "name": "ARCHITECTURE.md",
+            "status": "present",
+            "path": "docs/ARCHITECTURE.md"
+          },
+          {
+            "name": "UI-DESIGN-SYSTEM.md",
+            "status": "present",
+            "path": "docs/UI-DESIGN-SYSTEM.md"
+          },
+          {
+            "name": "UX-SPECIFICATION.md",
+            "status": "present",
+            "path": "docs/UX-SPECIFICATION.md"
+          },
+          {
+            "name": "UI-COMPONENTS.md",
+            "status": "present",
+            "path": "docs/UI-COMPONENTS.md"
+          },
+          {
+            "name": "CHANGELOG.md",
+            "status": "partial",
+            "path": "docs/RELEASES.md",
+            "note": "История и правила за версии в RELEASES.md."
+          },
+          {
+            "name": "TESTING.md",
+            "status": "partial",
+            "path": "AGENTS.md",
+            "note": "Има правила и автоматизирани проверки; няма отделен TESTING.md."
+          },
+          {
+            "name": "DEPLOYMENT.md",
+            "status": "present",
+            "path": "docs/NEDIQ-3-DEPLOYMENT-AUTOMATION.md",
+            "note": "Еквивалентен документ за публикуване."
+          },
+          {
+            "name": "SECURITY-PRIVACY.md",
+            "status": "partial",
+            "path": "docs/SHARED_ACCESS_REVIEW.md",
+            "note": "Документиран е споделеният достъп; няма общ отделен файл."
+          },
+          {
+            "name": "DATA-MODEL.md",
+            "status": "partial",
+            "path": "docs/UNIFIED-DOCUMENT-FORMAT.md",
+            "note": "Документиран формат на записите; няма отделен DATA-MODEL.md."
+          }
+        ]
+      }
     },
     {
       "id": "family-albums",
@@ -146,7 +283,63 @@
           "name": "Частна документация",
           "description": "Източник за точния начин на съхранение, достъп и публикуване."
         }
-      ]
+      ],
+      "documentation": {
+        "checked": "2026-12-06",
+        "entries": [
+          {
+            "name": "AGENTS.md",
+            "status": "present"
+          },
+          {
+            "name": "PROJECT_CONTEXT.md",
+            "status": "present"
+          },
+          {
+            "name": "README.md",
+            "status": "present"
+          },
+          {
+            "name": "ARCHITECTURE.md",
+            "status": "present"
+          },
+          {
+            "name": "UI-DESIGN-SYSTEM.md",
+            "status": "present"
+          },
+          {
+            "name": "UX-SPECIFICATION.md",
+            "status": "present"
+          },
+          {
+            "name": "UI-COMPONENTS.md",
+            "status": "present"
+          },
+          {
+            "name": "CHANGELOG.md",
+            "status": "present"
+          },
+          {
+            "name": "TESTING.md",
+            "status": "present"
+          },
+          {
+            "name": "DEPLOYMENT.md",
+            "status": "present"
+          },
+          {
+            "name": "SECURITY-PRIVACY.md",
+            "status": "partial",
+            "note": "Темата е описана в проектния контекст."
+          },
+          {
+            "name": "DATA-MODEL.md",
+            "status": "partial",
+            "note": "Темата е описана в проектния контекст."
+          }
+        ],
+        "private": true
+      }
     },
     {
       "id": "myhealth-tracker",
@@ -192,7 +385,72 @@
           "name": "GitHub / Actions (целево за CI/CD)",
           "description": "Код, преглед, автоматични тестове и публикация."
         }
-      ]
+      ],
+      "documentation": {
+        "checked": "2026-12-06",
+        "entries": [
+          {
+            "name": "AGENTS.md",
+            "status": "present",
+            "path": "AGENTS.md"
+          },
+          {
+            "name": "PROJECT_CONTEXT.md",
+            "status": "present",
+            "path": "PROJECT_CONTEXT.md"
+          },
+          {
+            "name": "README.md",
+            "status": "present",
+            "path": "README.md"
+          },
+          {
+            "name": "ARCHITECTURE.md",
+            "status": "present",
+            "path": "docs/ARCHITECTURE.md"
+          },
+          {
+            "name": "UI-DESIGN-SYSTEM.md",
+            "status": "present",
+            "path": "docs/UI-DESIGN-SYSTEM.md"
+          },
+          {
+            "name": "UX-SPECIFICATION.md",
+            "status": "present",
+            "path": "docs/UX-SPECIFICATION.md"
+          },
+          {
+            "name": "UI-COMPONENTS.md",
+            "status": "present",
+            "path": "docs/UI-COMPONENTS.md"
+          },
+          {
+            "name": "CHANGELOG.md",
+            "status": "present",
+            "path": "CHANGELOG.md"
+          },
+          {
+            "name": "TESTING.md",
+            "status": "present",
+            "path": "docs/TESTING.md"
+          },
+          {
+            "name": "DEPLOYMENT.md",
+            "status": "present",
+            "path": "docs/DEPLOYMENT.md"
+          },
+          {
+            "name": "SECURITY-PRIVACY.md",
+            "status": "present",
+            "path": "docs/SECURITY-PRIVACY.md"
+          },
+          {
+            "name": "DATA-MODEL.md",
+            "status": "present",
+            "path": "docs/DATA-MODEL.md"
+          }
+        ]
+      }
     },
     {
       "id": "my-tennis-diary",
@@ -238,7 +496,72 @@
           "name": "FIT анализатор",
           "description": "Извлича и анализира Garmin данни в браузъра."
         }
-      ]
+      ],
+      "documentation": {
+        "checked": "2026-12-06",
+        "entries": [
+          {
+            "name": "AGENTS.md",
+            "status": "present",
+            "path": "AGENTS.md"
+          },
+          {
+            "name": "PROJECT_CONTEXT.md",
+            "status": "missing"
+          },
+          {
+            "name": "README.md",
+            "status": "missing"
+          },
+          {
+            "name": "ARCHITECTURE.md",
+            "status": "missing"
+          },
+          {
+            "name": "UI-DESIGN-SYSTEM.md",
+            "status": "present",
+            "path": "docs/UI-DESIGN-SYSTEM.md"
+          },
+          {
+            "name": "UX-SPECIFICATION.md",
+            "status": "present",
+            "path": "docs/UX-SPECIFICATION.md"
+          },
+          {
+            "name": "UI-COMPONENTS.md",
+            "status": "present",
+            "path": "docs/UI-COMPONENTS.md"
+          },
+          {
+            "name": "CHANGELOG.md",
+            "status": "missing"
+          },
+          {
+            "name": "TESTING.md",
+            "status": "partial",
+            "path": "AGENTS.md",
+            "note": "Правилата за тестове са в AGENTS.md; има автоматизиран тест."
+          },
+          {
+            "name": "DEPLOYMENT.md",
+            "status": "partial",
+            "path": "AGENTS.md",
+            "note": "Процедурата за публикуване е в AGENTS.md."
+          },
+          {
+            "name": "SECURITY-PRIVACY.md",
+            "status": "partial",
+            "path": "AGENTS.md",
+            "note": "Правила за сигурност и изолация на данните."
+          },
+          {
+            "name": "DATA-MODEL.md",
+            "status": "partial",
+            "path": "AGENTS.md",
+            "note": "Частични правила за структурата на данните."
+          }
+        ]
+      }
     },
     {
       "id": "ils-flight-analysis",
@@ -279,7 +602,69 @@
           "name": "Node.js / Chromium",
           "description": "Автоматизирани проверки на изчисленията и интерфейса."
         }
-      ]
+      ],
+      "documentation": {
+        "checked": "2026-12-06",
+        "entries": [
+          {
+            "name": "AGENTS.md",
+            "status": "missing"
+          },
+          {
+            "name": "PROJECT_CONTEXT.md",
+            "status": "missing"
+          },
+          {
+            "name": "README.md",
+            "status": "present",
+            "path": "README.md"
+          },
+          {
+            "name": "ARCHITECTURE.md",
+            "status": "partial",
+            "path": "README.md",
+            "note": "Кратка архитектура в README."
+          },
+          {
+            "name": "UI-DESIGN-SYSTEM.md",
+            "status": "missing"
+          },
+          {
+            "name": "UX-SPECIFICATION.md",
+            "status": "missing"
+          },
+          {
+            "name": "UI-COMPONENTS.md",
+            "status": "missing"
+          },
+          {
+            "name": "CHANGELOG.md",
+            "status": "present",
+            "path": "CHANGELOG.md"
+          },
+          {
+            "name": "TESTING.md",
+            "status": "partial",
+            "path": "README.md",
+            "note": "Има тестове и GitHub Actions; описани са в README."
+          },
+          {
+            "name": "DEPLOYMENT.md",
+            "status": "partial",
+            "path": "README.md",
+            "note": "Публикуването е описано в README."
+          },
+          {
+            "name": "SECURITY-PRIVACY.md",
+            "status": "missing"
+          },
+          {
+            "name": "DATA-MODEL.md",
+            "status": "na",
+            "note": "Няма облачна база данни."
+          }
+        ]
+      }
     },
     {
       "id": "family-planner",
@@ -316,7 +701,62 @@
           "name": "Съхранение / хостинг",
           "description": "Няма потвърдени детайли в публичния брифинг."
         }
-      ]
+      ],
+      "documentation": {
+        "checked": "2026-12-06",
+        "entries": [
+          {
+            "name": "AGENTS.md",
+            "status": "missing"
+          },
+          {
+            "name": "PROJECT_CONTEXT.md",
+            "status": "missing"
+          },
+          {
+            "name": "README.md",
+            "status": "partial",
+            "path": "README.md",
+            "note": "Само заглавие; необходимо е съдържание."
+          },
+          {
+            "name": "ARCHITECTURE.md",
+            "status": "missing"
+          },
+          {
+            "name": "UI-DESIGN-SYSTEM.md",
+            "status": "missing"
+          },
+          {
+            "name": "UX-SPECIFICATION.md",
+            "status": "missing"
+          },
+          {
+            "name": "UI-COMPONENTS.md",
+            "status": "missing"
+          },
+          {
+            "name": "CHANGELOG.md",
+            "status": "missing"
+          },
+          {
+            "name": "TESTING.md",
+            "status": "missing"
+          },
+          {
+            "name": "DEPLOYMENT.md",
+            "status": "missing"
+          },
+          {
+            "name": "SECURITY-PRIVACY.md",
+            "status": "missing"
+          },
+          {
+            "name": "DATA-MODEL.md",
+            "status": "missing"
+          }
+        ]
+      }
     },
     {
       "id": "drum-machine",
@@ -357,7 +797,61 @@
           "name": "GitHub Pages",
           "description": "Предоставя статичния инструмент."
         }
-      ]
+      ],
+      "documentation": {
+        "checked": "2026-12-06",
+        "entries": [
+          {
+            "name": "AGENTS.md",
+            "status": "missing"
+          },
+          {
+            "name": "PROJECT_CONTEXT.md",
+            "status": "missing"
+          },
+          {
+            "name": "README.md",
+            "status": "missing"
+          },
+          {
+            "name": "ARCHITECTURE.md",
+            "status": "missing"
+          },
+          {
+            "name": "UI-DESIGN-SYSTEM.md",
+            "status": "missing"
+          },
+          {
+            "name": "UX-SPECIFICATION.md",
+            "status": "missing"
+          },
+          {
+            "name": "UI-COMPONENTS.md",
+            "status": "missing"
+          },
+          {
+            "name": "CHANGELOG.md",
+            "status": "missing"
+          },
+          {
+            "name": "TESTING.md",
+            "status": "missing"
+          },
+          {
+            "name": "DEPLOYMENT.md",
+            "status": "missing"
+          },
+          {
+            "name": "SECURITY-PRIVACY.md",
+            "status": "missing"
+          },
+          {
+            "name": "DATA-MODEL.md",
+            "status": "na",
+            "note": "Не използва облачна база данни."
+          }
+        ]
+      }
     },
     {
       "id": "ned-home",
@@ -398,7 +892,63 @@
           "name": "Android companion",
           "description": "Предоставя отделен дисплеен интерфейс."
         }
-      ]
+      ],
+      "documentation": {
+        "checked": "2026-12-06",
+        "entries": [
+          {
+            "name": "AGENTS.md",
+            "status": "missing"
+          },
+          {
+            "name": "PROJECT_CONTEXT.md",
+            "status": "missing"
+          },
+          {
+            "name": "README.md",
+            "status": "present",
+            "path": "ned-home/README.txt",
+            "note": "Еквивалентен README.txt."
+          },
+          {
+            "name": "ARCHITECTURE.md",
+            "status": "missing"
+          },
+          {
+            "name": "UI-DESIGN-SYSTEM.md",
+            "status": "missing"
+          },
+          {
+            "name": "UX-SPECIFICATION.md",
+            "status": "missing"
+          },
+          {
+            "name": "UI-COMPONENTS.md",
+            "status": "missing"
+          },
+          {
+            "name": "CHANGELOG.md",
+            "status": "missing"
+          },
+          {
+            "name": "TESTING.md",
+            "status": "partial",
+            "note": "Има автоматизирани smoke тестове; няма отделен документ."
+          },
+          {
+            "name": "DEPLOYMENT.md",
+            "status": "missing"
+          },
+          {
+            "name": "SECURITY-PRIVACY.md",
+            "status": "missing"
+          },
+          {
+            "name": "DATA-MODEL.md",
+            "status": "missing"
+          }
+        ]
+      }
     },
     {
       "id": "cadastre-earth",
@@ -439,7 +989,61 @@
           "name": "Google Earth",
           "description": "Отваря и визуализира експортирания KML."
         }
-      ]
+      ],
+      "documentation": {
+        "checked": "2026-12-06",
+        "entries": [
+          {
+            "name": "AGENTS.md",
+            "status": "missing"
+          },
+          {
+            "name": "PROJECT_CONTEXT.md",
+            "status": "missing"
+          },
+          {
+            "name": "README.md",
+            "status": "missing"
+          },
+          {
+            "name": "ARCHITECTURE.md",
+            "status": "missing"
+          },
+          {
+            "name": "UI-DESIGN-SYSTEM.md",
+            "status": "missing"
+          },
+          {
+            "name": "UX-SPECIFICATION.md",
+            "status": "missing"
+          },
+          {
+            "name": "UI-COMPONENTS.md",
+            "status": "missing"
+          },
+          {
+            "name": "CHANGELOG.md",
+            "status": "missing"
+          },
+          {
+            "name": "TESTING.md",
+            "status": "missing"
+          },
+          {
+            "name": "DEPLOYMENT.md",
+            "status": "missing"
+          },
+          {
+            "name": "SECURITY-PRIVACY.md",
+            "status": "missing"
+          },
+          {
+            "name": "DATA-MODEL.md",
+            "status": "na",
+            "note": "Не използва облачна база данни."
+          }
+        ]
+      }
     },
     {
       "id": "transport-optimizer",
@@ -480,7 +1084,61 @@
           "name": "JSON",
           "description": "Формат за експорт на резултатите."
         }
-      ]
+      ],
+      "documentation": {
+        "checked": "2026-12-06",
+        "entries": [
+          {
+            "name": "AGENTS.md",
+            "status": "missing"
+          },
+          {
+            "name": "PROJECT_CONTEXT.md",
+            "status": "missing"
+          },
+          {
+            "name": "README.md",
+            "status": "missing"
+          },
+          {
+            "name": "ARCHITECTURE.md",
+            "status": "missing"
+          },
+          {
+            "name": "UI-DESIGN-SYSTEM.md",
+            "status": "missing"
+          },
+          {
+            "name": "UX-SPECIFICATION.md",
+            "status": "missing"
+          },
+          {
+            "name": "UI-COMPONENTS.md",
+            "status": "missing"
+          },
+          {
+            "name": "CHANGELOG.md",
+            "status": "missing"
+          },
+          {
+            "name": "TESTING.md",
+            "status": "missing"
+          },
+          {
+            "name": "DEPLOYMENT.md",
+            "status": "missing"
+          },
+          {
+            "name": "SECURITY-PRIVACY.md",
+            "status": "missing"
+          },
+          {
+            "name": "DATA-MODEL.md",
+            "status": "na",
+            "note": "Не използва облачна база данни."
+          }
+        ]
+      }
     }
   ]
 }

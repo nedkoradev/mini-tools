@@ -7,11 +7,38 @@ function list(items){const ul=el('ul');for(const item of items)ul.append(el('li'
 function card(p){const article=el('article',undefined,'project');article.append(el('span',labels[p.status],'badge '+p.status),el('h2',p.name),el('p',p.goal),el('p','Версия: '+p.version+' · Проверено: '+p.checked,'meta'));
 const next=el('div',undefined,'next');next.append(el('strong','Следваща стъпка'),el('span',p.next[0]));article.append(next);
 const actions=el('div',undefined,'actions');if(p.url)actions.append(link('Сайт ↗',p.url));if(p.repo)actions.append(link('GitHub ↗',p.repo+(p.path?'/tree/main/'+p.path:'')));actions.append(link('Брифинг','projects/'+p.id+'.md'),link('Архитектура','architecture.html?project='+encodeURIComponent(p.id)));
+const docs=el('button','Документация');docs.type='button';docs.addEventListener('click',()=>openDocumentation(p,docs));actions.append(docs);
 const b=el('button','Следващи стъпки','primary');b.type='button';b.addEventListener('click',()=>openTasks(p,b));actions.append(b);article.append(actions);
 const d=el('details');d.append(el('summary','Архитектура и подробности'),el('h3','Архитектура'),el('p',p.architecture),el('h3','Реализирано'),list(p.done),el('h3','Предстои'),list(p.next),el('h3','Уточнения'),el('p',p.notes));
 if(p.commit&&p.repo)d.append(el('p','Main при проверката: '+p.commit.slice(0,7)+' ('+p.commitDate+')','meta'),link('Commit ↗',p.repo+'/commit/'+p.commit));
 if(p.source&&p.repo){const row=el('p');row.append(link('Източник / документация ↗',p.repo+'/blob/main/'+p.source));d.append(row)}
 article.append(d);return article}
+const docStates={present:'Наличен',partial:'Частично',missing:'Липсва',na:'Неприложимо',unknown:'Непотвърдено'};
+let docsOpener=null;
+function openDocumentation(p,opener){
+ const dialog=byId('docs-dialog'),audit=p.documentation;
+ docsOpener=opener;byId('docs-title').textContent='Документация · '+p.name;
+ const rows=byId('docs-list');rows.replaceChildren();
+ if(!audit){byId('docs-date').textContent='Няма проверка на документацията.';byId('docs-summary').textContent='';dialog.showModal();return}
+ byId('docs-date').textContent='Проверено в main: '+audit.checked+(audit.private?' · Частно хранилище; линковете не се публикуват.':'');
+ const counts={present:0,partial:0,missing:0,na:0,unknown:0};
+ for(const entry of audit.entries){
+  const state=Object.hasOwn(docStates,entry.status)?entry.status:'unknown';counts[state]++;
+  const row=el('li',undefined,'docs-row');
+  const body=el('div',undefined,'docs-description');
+  const name=p.repo&&entry.path&&!audit.private?link(entry.name,p.repo+'/blob/main/'+entry.path.split('/').map(encodeURIComponent).join('/')):el('span',entry.name);
+  name.className='docs-name';body.append(name);
+  if(entry.note)body.append(el('div',entry.note,'docs-note'));
+  row.append(body,el('span',docStates[state],'docs-badge '+state));rows.append(row);
+ }
+ byId('docs-summary').textContent=Object.entries(counts).filter(([,n])=>n).map(([k,n])=>n+' '+({present:'налични',partial:'частични',missing:'липсващи',na:'неприложими',unknown:'непотвърдени'}[k])).join(' · ');
+ dialog.showModal();
+}
+function initDocumentation(){
+ const dialog=byId('docs-dialog');
+ byId('docs-close').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>{docsOpener?.focus();docsOpener=null});
+}
 // Legacy local data is read only for explicit migration; never cleared or overwritten.
 const tasksKey=id=>'projects-hub:tasks:v1:'+id;
 function readTasks(id){
@@ -133,13 +160,13 @@ function setupMigration(){
 function matches(p,query,status){return (!status||p.status===status)&&[p.name,p.goal,p.architecture,p.version,...p.next,...p.done].join(' ').toLocaleLowerCase('bg').includes(query.toLocaleLowerCase('bg').trim())}
 function render(){const found=projects.filter(p=>matches(p,byId('search').value,byId('filter').value));byId('cards').replaceChildren(...found.map(card));byId('notice').textContent=found.length+' от '+projects.length+' проекта';}
 function stats(){const values=[['Всички',projects.length],['Активни',projects.filter(p=>p.status==='active').length],['В разработка',projects.filter(p=>p.status==='development').length],['Други',projects.filter(p=>['prototype','personal'].includes(p.status)).length]];for(const [name,count] of values){const m=el('div',undefined,'metric');m.append(el('strong',count),el('span',name));byId('summary').append(m)}}
-async function init(){try{const response=await fetch('projects.json',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.schema!==1||!Array.isArray(data.projects))throw Error('Invalid schema');projects=data.projects;initTasks();setupMigration();stats();render();byId('search').addEventListener('input',render);byId('filter').addEventListener('change',render)}catch(e){byId('notice').textContent='Регистърът не се зареди. Отвори Markdown регистъра от менюто.'}}
+async function init(){try{const response=await fetch('projects.json',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.schema!==1||!Array.isArray(data.projects))throw Error('Invalid schema');projects=data.projects;initDocumentation();initTasks();setupMigration();stats();render();byId('search').addEventListener('input',render);byId('filter').addEventListener('change',render)}catch(e){byId('notice').textContent='Регистърът не се зареди. Отвори Markdown регистъра от менюто.'}}
 if(typeof document!=='undefined'){
  import('../my-tools/cloud.js?v=1').then(module=>{
   cloud=module;let started=false;
   cloud.mountAuth(nextUid=>{
    uid=nextUid;byId('private-content').hidden=!uid;
-   if(!uid){if(byId('tasks-dialog').open)byId('tasks-dialog').close();closeTasks();return}
+   if(!uid){if(byId('docs-dialog').open)byId('docs-dialog').close();if(byId('tasks-dialog').open)byId('tasks-dialog').close();closeTasks();return}
    if(!started){started=true;init()}
   });
  }).catch(()=>{byId('auth-status').textContent='Входът не се зареди. Провери връзката и презареди.'});

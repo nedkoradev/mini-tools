@@ -30,8 +30,8 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   const docs=page.locator('#docs-dialog');await docs.waitFor();
   assert.equal(await docs.locator('h2').textContent(),'Документация · My Tennis Diary');
   assert.equal(await docs.locator('.docs-row').count(),12);
-  assert.equal(await docs.locator('.docs-row').filter({hasText:'AGENTS.md'}).filter({has:docs.locator('.docs-badge.present')}).count(),1);
-  assert.equal(await docs.locator('.docs-row').filter({hasText:'PROJECT_CONTEXT.md'}).filter({has:docs.locator('.docs-badge.missing')}).count(),1);
+  assert.equal(await docs.locator('.docs-row').filter({hasText:'AGENTS.md'}).filter({has:page.locator('.docs-badge.present')}).count(),1);
+  assert.equal(await docs.locator('.docs-row').filter({hasText:'PROJECT_CONTEXT.md'}).filter({has:page.locator('.docs-badge.missing')}).count(),1);
   assert.equal(await docs.getByRole('link',{name:'AGENTS.md',exact:true}).getAttribute('href'),'https://github.com/nedkoradev/tennis-training-analysis/blob/main/AGENTS.md');
   for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:850});assert.ok(await docs.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'documentation overflow at '+width)}
   await page.keyboard.press('Escape');assert.equal(await docs.isVisible(),false);

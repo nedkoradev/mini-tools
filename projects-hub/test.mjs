@@ -26,6 +26,6 @@ test('render cards and source links with minimal DOM',()=>{
 
 test('personal tasks are isolated and invalid storage is not overwritten',()=>{
  const data=new Map();const ctx=vm.createContext({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});vm.runInContext(code,ctx);
- ctx.writeTasks('nediq',[{id:'a',text:'Test',done:false}]);assert.equal(ctx.readTasks('nediq')[0].text,'Test');assert.equal(ctx.readTasks('family-albums').length,0);
+ data.set('projects-hub:tasks:v1:nediq',JSON.stringify([{id:'a',text:'Test',done:false}]));assert.equal(ctx.readTasks('nediq')[0].text,'Test');assert.equal(ctx.readTasks('family-albums').length,0);assert.equal(typeof ctx.writeTasks,'undefined');
  data.set('projects-hub:tasks:v1:family-albums','broken');assert.throws(()=>ctx.readTasks('family-albums'));assert.equal(data.get('projects-hub:tasks:v1:family-albums'),'broken');
 });

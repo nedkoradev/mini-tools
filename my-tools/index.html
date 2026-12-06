@@ -14,8 +14,8 @@
       <a class="back-button" href="../">← Mini Tools</a>
     </header>
     <p class="intro">Моите лични приложения на едно място.</p>
-    <p class="notice"><strong>Входът и облачната синхронизация предстоят.</strong> Засега страницата е достъпна без вход, а задачите се съхраняват локално в браузъра.</p>
-    <section aria-labelledby="personal-heading">
+    <section id="auth-panel" class="auth-panel" aria-label="Акаунт"><p id="auth-status" role="status">Проверка на входа…</p><button type="button" id="auth-login" hidden>Вход с Google</button><button type="button" id="auth-logout" hidden>Изход</button></section>
+    <section id="private-content" aria-labelledby="personal-heading" hidden>
       <h2 class="section-label" id="personal-heading">Лични инструменти</h2>
       <div class="cards">
         <a class="card" href="../projects-hub/">
@@ -25,5 +25,7 @@
       </div>
     </section>
   </main>
-</body>
+<script type="module">
+import('./cloud.js?v=1').then(({mountAuth})=>mountAuth(uid=>{document.getElementById('private-content').hidden=!uid})).catch(()=>{document.getElementById('auth-status').textContent='Входът не се зареди. Провери връзката и презареди.'});
+</script></body>
 </html>

@@ -12,7 +12,7 @@ const d=el('details');d.append(el('summary','Архитектура и подр�
 if(p.commit&&p.repo)d.append(el('p','Main при проверката: '+p.commit.slice(0,7)+' ('+p.commitDate+')','meta'),link('Commit ↗',p.repo+'/commit/'+p.commit));
 if(p.source&&p.repo){const row=el('p');row.append(link('Източник / документация ↗',p.repo+'/blob/main/'+p.source));d.append(row)}
 article.append(d);return article}
-// Personal notes are stored only on this browser, separately for each project.
+// Legacy local data is read only for explicit migration; never cleared or overwritten.
 const tasksKey=id=>'projects-hub:tasks:v1:'+id;
 function readTasks(id){
  const raw=localStorage.getItem(tasksKey(id));
@@ -21,59 +21,126 @@ function readTasks(id){
  if(!Array.isArray(data)||data.some(t=>!t||typeof t.id!=='string'||typeof t.text!=='string'||typeof t.done!=='boolean')||new Set(data.map(t=>t.id)).size!==data.length)throw Error('Invalid saved tasks');
  return data;
 }
-function writeTasks(id,items){localStorage.setItem(tasksKey(id),JSON.stringify(items))}
-let taskProject=null,editingId=null,taskOpener=null;
-function taskButton(text,fn,cls){const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b}
+let cloud,uid=null,taskProject=null,editingId=null,taskOpener=null,unsubscribe=null;
+let taskItems=[],taskReady=false,busy=false,session=0;
+function taskButton(text,fn,cls){const b=el('button',text,cls);b.type='button';b.disabled=!taskReady||busy;b.addEventListener('click',fn);return b}
 function taskStatus(message){byId('tasks-status').textContent=message}
 function resetTaskForm(){editingId=null;byId('tasks-form').hidden=true;byId('tasks-text').value='';}
 function showTaskForm(task){
+ if(!taskReady||busy)return;
  editingId=task?.id??null;
  byId('tasks-form-label').textContent=task?'Редактирай задача':'Нова задача';
  byId('tasks-text').value=task?.text??'';
  byId('tasks-form').hidden=false;taskStatus('');byId('tasks-text').focus();
 }
+function controls(){
+ const disabled=!taskReady||busy;
+ byId('tasks-add').disabled=disabled;byId('tasks-import').disabled=disabled;
+ byId('tasks-text').disabled=disabled;
+ byId('tasks-form').querySelector('button[type=submit]').disabled=disabled;
+}
 function renderTasks(){
- const items=readTasks(taskProject.id),container=byId('tasks-list');container.replaceChildren();
- byId('tasks-count').textContent=items.filter(t=>t.done).length+' / '+items.length+' изпълнени';
- if(!items.length)container.append(el('p','Няма записани задачи. Натисни „Нова задача“, за да добавиш идея.','tasks-empty'));
- for(const task of items){
+ const container=byId('tasks-list');container.replaceChildren();
+ byId('tasks-count').textContent=taskReady?taskItems.filter(t=>t.done).length+' / '+taskItems.length+' изпълнени':'';
+ controls();
+ if(!taskReady)return;
+ if(!taskItems.length)container.append(el('p','Няма записани задачи. Натисни „Нова задача“, за да добавиш идея.','tasks-empty'));
+ for(const task of taskItems){
   const row=el('div',undefined,'task-box'+(task.done?' task-done':''));
-  const label=el('label',undefined,'task-check');const check=el('input');check.type='checkbox';check.checked=task.done;
-  const message=el('span',task.text,'task-text');label.append(check,message);row.append(label);
-  check.addEventListener('change',()=>{const desired=check.checked;if(changeTasks(items=>items.map(t=>t.id===task.id?{...t,done:desired}:t),'Задачата е обновена.')){task.done=desired;row.classList.toggle('task-done',desired);const count=readTasks(taskProject.id);byId('tasks-count').textContent=count.filter(t=>t.done).length+' / '+count.length+' изпълнени';}else check.checked=!desired});
+  const label=el('label',undefined,'task-check');const check=el('input');check.type='checkbox';check.checked=task.done;check.disabled=busy;
+  label.append(check,el('span',task.text,'task-text'));row.append(label);
+  check.addEventListener('change',()=>perform((u,p)=>cloud.updateTask(u,p,task.id,{done:check.checked}),'Задачата е обновена.'));
   const actions=el('div',undefined,'task-actions');
   actions.append(taskButton('Редактирай',()=>showTaskForm(task)),taskButton('Изтрий',()=>{
    if(!confirm('Да изтрия ли тази задача?'))return;
-   if(changeTasks(items=>items.filter(t=>t.id!==task.id),'Задачата е изтрита.')){if(editingId===task.id)resetTaskForm();renderTasks();}
+   perform((u,p)=>cloud.updateTask(u,p,task.id,{deleted:true}),'Задачата е изтрита.',()=>{if(editingId===task.id)resetTaskForm()});
   },'task-delete'));row.append(actions);container.append(row);
  }
 }
-function changeTasks(transform,message){
- try{const current=readTasks(taskProject.id);writeTasks(taskProject.id,transform(current));taskStatus(message);return true}
- catch(e){taskStatus('Не успях да запазя задачите. Провери дали браузърът позволява локално съхранение.');return false}
+async function perform(operation,message,after){
+ if(!taskReady||busy||!uid||!taskProject)return;
+ const token=session,u=uid,p=taskProject.id;
+ busy=true;renderTasks();taskStatus('Запис в облака…');
+ try{
+  const result=await operation(u,p);
+  if(token!==session)return;
+  after?.(result);taskStatus(typeof message==='function'?message(result):message);
+ }catch(e){if(token===session)taskStatus('Записът не е потвърден. Провери връзката и опитай отново. Локалният архив не е променен.')}
+ finally{if(token===session){busy=false;renderTasks()}}
+}
+function closeTasks(){
+ session++;unsubscribe?.();unsubscribe=null;taskProject=null;taskItems=[];taskReady=false;busy=false;
+ resetTaskForm();byId('tasks-list').replaceChildren();byId('tasks-count').textContent='';byId('tasks-import').hidden=true;taskStatus('');
 }
 function openTasks(p,opener){
- taskProject=p;taskOpener=opener;resetTaskForm();byId('tasks-title').textContent='Следващи стъпки · '+p.name;
- byId('tasks-list').replaceChildren();byId('tasks-count').textContent='';taskStatus('');
- byId('tasks-add').disabled=false;
- try{renderTasks()}catch(e){byId('tasks-add').disabled=true;taskStatus('Не успях да прочета записаните задачи. Данните не са променени.')}
- byId('tasks-dialog').showModal();
+ if(!uid)return;
+ closeTasks();taskProject=p;taskOpener=opener;const token=session;
+ byId('tasks-title').textContent='Следващи стъпки · '+p.name;taskStatus('Зареждане от облака…');
+ try{byId('tasks-import').hidden=!readTasks(p.id).length}catch(e){taskStatus('Локалният архив не може да се прочете; не е променен.')}
+ renderTasks();byId('tasks-dialog').showModal();
+ unsubscribe=cloud.watchTasks(uid,p.id,items=>{
+  if(token!==session)return;
+  const first=!taskReady;taskItems=items;taskReady=true;renderTasks();if(first)taskStatus('Синхронизирано.');
+ },()=>{if(token!==session)return;taskReady=false;taskItems=[];renderTasks();taskStatus('Няма потвърден облачен достъп. Затвори и отвори списъка отново.')});
 }
 function initTasks(){
  const dialog=byId('tasks-dialog');
  byId('tasks-add').addEventListener('click',()=>{if(byId('tasks-form').hidden)showTaskForm(null);else byId('tasks-text').focus()});
+ byId('tasks-import').addEventListener('click',()=>{
+  if(!taskProject||busy||!taskReady)return;
+  let legacy;try{legacy=readTasks(taskProject.id);if(legacy.some(t=>!t.text.trim()||t.text.length>5000||!/^[A-Za-z0-9_-]{1,128}$/.test(t.id)))throw Error('invalid legacy')}catch(e){taskStatus('Локалният архив съдържа невалидни записи. Не е променен.');return}
+  if(!legacy.length||!confirm('Да копирам ли '+legacy.length+' локални задачи в облака? Съществуващите облачни записи няма да бъдат презаписани.'))return;
+  perform(async(u,p)=>{let count=0;for(let i=0;i<legacy.length;i++){if(await cloud.createTask(u,p,{...legacy[i],createdAt:i}))count++}return count;},n=>'Импортирани: '+n+'. Вече налични или изтрити: '+(legacy.length-n)+'. Локалният архив е запазен.');
+ });
  byId('tasks-cancel').addEventListener('click',()=>{resetTaskForm();taskStatus('');byId('tasks-add').focus()});
  byId('tasks-close').addEventListener('click',()=>dialog.close());
- dialog.addEventListener('close',()=>{resetTaskForm();taskProject=null;taskOpener?.focus();taskOpener=null});
+ dialog.addEventListener('close',()=>{closeTasks();taskOpener?.focus();taskOpener=null});
  byId('tasks-form').addEventListener('submit',e=>{
-  e.preventDefault();const text=byId('tasks-text').value.trim();if(!text){taskStatus('Въведи текст на задачата.');byId('tasks-text').focus();return}
+  e.preventDefault();const text=byId('tasks-text').value.trim();if(!text){taskStatus('Въведи текст на задачата.');return}
   const id=editingId;
-  if(changeTasks(items=>{if(id){if(!items.some(t=>t.id===id))throw Error('Task removed');return items.map(t=>t.id===id?{...t,text}:t)}return [...items,{id:crypto.randomUUID(),text,done:false}]},'Задачата е записана.')){resetTaskForm();renderTasks();byId('tasks-add').focus()}
+  perform((u,p)=>id?cloud.updateTask(u,p,id,{text}):cloud.createTask(u,p,{id:crypto.randomUUID(),text,done:false}),'Задачата е записана.',()=>{resetTaskForm();byId('tasks-add').focus()});
  });
 }
 let projects=[];
+function legacyGroups(){
+ const groups=[],invalid=[];
+ for(const p of projects){try{
+  const items=readTasks(p.id);
+  if(items.some(t=>!t.text.trim()||t.text.length>5000||!/^[A-Za-z0-9_-]{1,128}$/.test(t.id)))throw Error('invalid');
+  if(items.length)groups.push({id:p.id,items});
+ }catch(e){invalid.push(p.name)}}
+ return {groups,invalid};
+}
+function setupMigration(){
+ const panel=byId('migration-panel'),button=byId('import-all'),status=byId('migration-status');
+ const refresh=()=>{const {groups,invalid}=legacyGroups();panel.hidden=!groups.length&&!invalid.length;button.hidden=!groups.length;if(invalid.length)status.textContent='Непрочетени локални записи: '+invalid.join(', ')+'. Архивите не са променени.'};
+ refresh();
+ button.addEventListener('click',async()=>{
+  if(!uid||button.disabled)return;
+  const {groups,invalid}=legacyGroups(),count=groups.reduce((sum,g)=>sum+g.items.length,0);
+  if(!count||!confirm('Да копирам ли '+count+' задачи от '+groups.length+' проекта в облака? Локалните оригинали и наличните облачни записи няма да бъдат променени.'))return;
+  const u=uid;button.disabled=true;status.textContent='Импорт в облака…';let added=0,skipped=0;
+  try{
+   for(const group of groups)for(let i=0;i<group.items.length;i++){
+    if(uid!==u)throw Error('Auth changed');
+    if(await cloud.createTask(u,group.id,{...group.items[i],createdAt:i}))added++;else skipped++;
+   }
+   if(uid===u)status.textContent='Импортирани: '+added+'. Вече налични или изтрити: '+skipped+'. '+(invalid.length?'Непрочетени проекти: '+invalid.join(', ')+'. ':'')+'Локалните архиви са запазени.';
+  }catch(e){if(uid===u)status.textContent='Импортът е прекъснат. Потвърдени: '+added+'. Можеш да повториш безопасно. Локалните архиви са запазени.'}
+  finally{button.disabled=false}
+ });
+}
 function matches(p,query,status){return (!status||p.status===status)&&[p.name,p.goal,p.architecture,p.version,...p.next,...p.done].join(' ').toLocaleLowerCase('bg').includes(query.toLocaleLowerCase('bg').trim())}
 function render(){const found=projects.filter(p=>matches(p,byId('search').value,byId('filter').value));byId('cards').replaceChildren(...found.map(card));byId('notice').textContent=found.length+' от '+projects.length+' проекта';}
 function stats(){const values=[['Всички',projects.length],['Активни',projects.filter(p=>p.status==='active').length],['В разработка',projects.filter(p=>p.status==='development').length],['Други',projects.filter(p=>['prototype','personal'].includes(p.status)).length]];for(const [name,count] of values){const m=el('div',undefined,'metric');m.append(el('strong',count),el('span',name));byId('summary').append(m)}}
-async function init(){try{const response=await fetch('projects.json',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.schema!==1||!Array.isArray(data.projects))throw Error('Invalid schema');projects=data.projects;initTasks();stats();render();byId('search').addEventListener('input',render);byId('filter').addEventListener('change',render)}catch(e){byId('notice').textContent='Регистърът не се зареди. Отвори Markdown регистъра от менюто.'}}
-if(typeof document!=='undefined')init();
+async function init(){try{const response=await fetch('projects.json',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.schema!==1||!Array.isArray(data.projects))throw Error('Invalid schema');projects=data.projects;initTasks();setupMigration();stats();render();byId('search').addEventListener('input',render);byId('filter').addEventListener('change',render)}catch(e){byId('notice').textContent='Регистърът не се зареди. Отвори Markdown регистъра от менюто.'}}
+if(typeof document!=='undefined'){
+ import('../my-tools/cloud.js?v=1').then(module=>{
+  cloud=module;let started=false;
+  cloud.mountAuth(nextUid=>{
+   uid=nextUid;byId('private-content').hidden=!uid;
+   if(!uid){if(byId('tasks-dialog').open)byId('tasks-dialog').close();closeTasks();return}
+   if(!started){started=true;init()}
+  });
+ }).catch(()=>{byId('auth-status').textContent='Входът не се зареди. Провери връзката и презареди.'});
+}

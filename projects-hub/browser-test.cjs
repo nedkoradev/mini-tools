@@ -26,6 +26,18 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   await page.locator('#search').fill('Garmin');assert.equal(await page.locator('.project').count(),1);
   await page.locator('summary').click();await page.getByText('Архитектура',{exact:true}).first().waitFor();
   assert.equal(await page.getByRole('button',{name:'Копирай задача'}).count(),0);
+  await page.getByRole('button',{name:'Документация',exact:true}).click();
+  const docs=page.locator('#docs-dialog');await docs.waitFor();
+  assert.equal(await docs.locator('h2').textContent(),'Документация · My Tennis Diary');
+  assert.equal(await docs.locator('.docs-row').count(),12);
+  assert.equal(await docs.locator('.docs-row').filter({hasText:'AGENTS.md'}).filter({has:docs.locator('.docs-badge.present')}).count(),1);
+  assert.equal(await docs.locator('.docs-row').filter({hasText:'PROJECT_CONTEXT.md'}).filter({has:docs.locator('.docs-badge.missing')}).count(),1);
+  assert.equal(await docs.getByRole('link',{name:'AGENTS.md',exact:true}).getAttribute('href'),'https://github.com/nedkoradev/tennis-training-analysis/blob/main/AGENTS.md');
+  for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:850});assert.ok(await docs.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'documentation overflow at '+width)}
+  await page.keyboard.press('Escape');assert.equal(await docs.isVisible(),false);
+  await page.locator('#search').fill('Family Albums');await page.getByRole('button',{name:'Документация',exact:true}).click();
+  assert.equal(await docs.locator('h2').textContent(),'Документация · Family Albums');assert.equal(await docs.locator('a').count(),0);
+  await docs.getByRole('button',{name:'Затвори'}).click();await page.locator('#search').fill('Garmin');
   await page.getByRole('button',{name:'Следващи стъпки'}).click();
   const dialog=page.getByRole('dialog');await dialog.waitFor();
   assert.match(await dialog.locator('h2').textContent(),/My Tennis Diary/);

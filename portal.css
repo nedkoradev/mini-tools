@@ -1,0 +1,51 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4f7fb;
+  --text: #18283c;
+  --muted: #4a5c71;
+  --card: #fff;
+  --border: #dce4ed;
+  --shadow: #11223316;
+  --blue: #245bd2;
+  --blue-hover: #1948b0;
+  --notice: #edf3ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #13161d;
+    --text: #e4edf7;
+    --muted: #bdc9d7;
+    --card: #20242c;
+    --border: #3a414d;
+    --shadow: #00000025;
+    --blue: #245bd2;
+    --blue-hover: #326be0;
+    --notice: #202c42;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+main { max-width: 840px; margin: 44px auto; padding: 20px; }
+.page-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+h1 { font-size: clamp(1.75rem, 5vw, 2.25rem); margin: 0; line-height: 1.2; }
+.intro { margin: 14px 0 26px; color: var(--muted); }
+.portal-button, .back-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 14px; border-radius: 10px; text-decoration: none; font-weight: 650; white-space: nowrap; }
+.portal-button { background: var(--blue); color: #fff; }
+.portal-button:hover { background: var(--blue-hover); }
+.back-button { color: var(--text); border: 1px solid var(--border); background: var(--card); }
+.section-label { font-size: .82rem; letter-spacing: .045em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+.cards { display: grid; gap: 16px; }
+.card { display: block; background: var(--card); padding: 22px; border: 1px solid var(--border); border-radius: 16px; color: inherit; text-decoration: none; box-shadow: 0 4px 16px var(--shadow); overflow-wrap: anywhere; }
+.card:hover { box-shadow: 0 6px 20px var(--shadow); border-color: var(--muted); }
+.card h3 { margin: 0 0 8px; font-size: 1.25rem; line-height: 1.35; }
+.card p { margin: 0; color: var(--muted); }
+a:focus-visible { outline: 3px solid #6799ff; outline-offset: 3px; }
+.footnote { color: var(--muted); font-size: .85rem; margin-top: 18px; }
+.notice { background: var(--notice); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin: 0 0 24px; font-size: .9rem; color: var(--muted); }
+.notice strong { color: var(--text); }
+@media (max-width: 480px) {
+  main { margin: 20px auto; padding: 16px; }
+  .card { padding: 18px; }
+  .cards { gap: 12px; }
+  .portal-button, .back-button { padding: 9px 12px; }
+}

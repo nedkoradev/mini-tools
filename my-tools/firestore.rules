@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function owner(uid) {
+   return request.auth != null
+     && request.auth.uid == uid
+     && request.auth.token.email_verified == true
+     && request.auth.token.firebase.sign_in_provider == 'google.com'
+     && request.auth.token.email == get(/databases/$(database)/documents/config/access).data.ownerEmail;
+  }
+  function validTask() {
+   let d = request.resource.data;
+   return d.keys().hasAll(['text','done','deleted','createdAt'])
+     && d.keys().hasOnly(['text','done','deleted','createdAt'])
+     && d.text is string && d.text.size() <= 5000
+     && d.done is bool && d.deleted is bool && d.createdAt is int
+     && ((d.deleted && d.text == '' && d.done == false) || (!d.deleted && d.text.size() > 0));
+  }
+  match /users/{uid} {
+   allow get: if owner(uid);
+   match /projects/{projectId}/tasks/{taskId} {
+    allow get, list: if owner(uid);
+    allow create: if owner(uid) && validTask() && !request.resource.data.deleted;
+    allow update: if owner(uid) && validTask() && !resource.data.deleted
+       && request.resource.data.createdAt == resource.data.createdAt;
+    // Tombstones prevent a legacy backup from resurrecting a deletion.
+    allow delete: if false;
+   }
+  }
+  // All other paths (including config/access) are inaccessible to web clients.
+ }
+}

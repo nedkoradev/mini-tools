@@ -2,6 +2,62 @@
   "schema": 1,
   "projects": [
     {
+      "id": "projects-hub",
+      "name": "My Projects Hub",
+      "status": "active",
+      "version": "PR #21 (без отделна версия)",
+      "repo": "https://github.com/nedkoradev/mini-tools",
+      "path": "projects-hub",
+      "url": "https://nedkoradev.github.io/mini-tools/projects-hub/",
+      "goal": "Централен регистър на проектите, архитектурата, напредъка и личните следващи задачи.",
+      "architecture": "Статичен HTML/CSS/JavaScript, GitHub Pages, projects.json и localStorage. Firebase Authentication и Firestore са планирани за облачна синхронизация.",
+      "done": [
+        "Табло с търсене, статуси, брифинги и индивидуална архитектура.",
+        "Седмичен преглед на регистъра и обновяване чрез PR.",
+        "Лични списъци със задачи по проект: запис, редакция, отметка и изтриване (PR #21)."
+      ],
+      "next": [
+        "Добави облачна синхронизация на личните задачи с Firebase Authentication и Firestore; запази и прехвърли съществуващите локални записи.",
+        "Провери достъпа само за разрешения акаунт, синхронизацията между устройства и възстановяването при грешка."
+      ],
+      "source": "projects-hub/README.md",
+      "notes": "Текущо задачите се съхраняват локално в конкретния браузър. Firebase проектът и синхронизацията предстоят; не публикувай лични задачи в GitHub и не активирай платени услуги без одобрение.",
+      "checked": "2026-12-06",
+      "commit": "8fa385d0e0203ebbd372361cb1bb8078bee83b90",
+      "commitDate": "2026-12-06",
+      "architectureFlow": "Регистър projects.json → GitHub Pages → браузър; лични задачи → localStorage. Целево: браузър → Firebase Auth → Firestore с правила за личен достъп.",
+      "architectureRoles": [
+        {
+          "name": "GitHub / GitHub Actions",
+          "description": "Съхранява кода, документацията и публичния регистър; автоматично проверява промените."
+        },
+        {
+          "name": "GitHub Pages",
+          "description": "Публикува статичното табло без собствен сървър."
+        },
+        {
+          "name": "HTML / CSS / JavaScript",
+          "description": "Показва проектите, архитектурата и списъците със задачи."
+        },
+        {
+          "name": "projects.json / Node.js",
+          "description": "Единен източник за публичните данни и генерация на Markdown брифинги."
+        },
+        {
+          "name": "localStorage (текущо)",
+          "description": "Запазва личните задачи в браузъра по проект, без синхронизация."
+        },
+        {
+          "name": "Firebase Authentication (планирано)",
+          "description": "Вход с Google и удостоверяване на собственика."
+        },
+        {
+          "name": "Firestore (планирано)",
+          "description": "Частно съхранение и синхронизация на задачите между устройствата."
+        }
+      ]
+    },
+    {
       "id": "nediq",
       "name": "NED-IQ",
       "status": "active",

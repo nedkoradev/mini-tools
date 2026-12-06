@@ -102,10 +102,38 @@ function initTasks(){
  });
 }
 let projects=[];
+function legacyGroups(){
+ const groups=[],invalid=[];
+ for(const p of projects){try{
+  const items=readTasks(p.id);
+  if(items.some(t=>!t.text.trim()||t.text.length>5000||!/^[A-Za-z0-9_-]{1,128}$/.test(t.id)))throw Error('invalid');
+  if(items.length)groups.push({id:p.id,items});
+ }catch(e){invalid.push(p.name)}}
+ return {groups,invalid};
+}
+function setupMigration(){
+ const panel=byId('migration-panel'),button=byId('import-all'),status=byId('migration-status');
+ const refresh=()=>{const {groups,invalid}=legacyGroups();panel.hidden=!groups.length&&!invalid.length;button.hidden=!groups.length;if(invalid.length)status.textContent='Непрочетени локални записи: '+invalid.join(', ')+'. Архивите не са променени.'};
+ refresh();
+ button.addEventListener('click',async()=>{
+  if(!uid||button.disabled)return;
+  const {groups,invalid}=legacyGroups(),count=groups.reduce((sum,g)=>sum+g.items.length,0);
+  if(!count||!confirm('Да копирам ли '+count+' задачи от '+groups.length+' проекта в облака? Локалните оригинали и наличните облачни записи няма да бъдат променени.'))return;
+  const u=uid;button.disabled=true;status.textContent='Импорт в облака…';let added=0,skipped=0;
+  try{
+   for(const group of groups)for(let i=0;i<group.items.length;i++){
+    if(uid!==u)throw Error('Auth changed');
+    if(await cloud.createTask(u,group.id,{...group.items[i],createdAt:i}))added++;else skipped++;
+   }
+   if(uid===u)status.textContent='Импортирани: '+added+'. Вече налични или изтрити: '+skipped+'. '+(invalid.length?'Непрочетени проекти: '+invalid.join(', ')+'. ':'')+'Локалните архиви са запазени.';
+  }catch(e){if(uid===u)status.textContent='Импортът е прекъснат. Потвърдени: '+added+'. Можеш да повториш безопасно. Локалните архиви са запазени.'}
+  finally{button.disabled=false}
+ });
+}
 function matches(p,query,status){return (!status||p.status===status)&&[p.name,p.goal,p.architecture,p.version,...p.next,...p.done].join(' ').toLocaleLowerCase('bg').includes(query.toLocaleLowerCase('bg').trim())}
 function render(){const found=projects.filter(p=>matches(p,byId('search').value,byId('filter').value));byId('cards').replaceChildren(...found.map(card));byId('notice').textContent=found.length+' от '+projects.length+' проекта';}
 function stats(){const values=[['Всички',projects.length],['Активни',projects.filter(p=>p.status==='active').length],['В разработка',projects.filter(p=>p.status==='development').length],['Други',projects.filter(p=>['prototype','personal'].includes(p.status)).length]];for(const [name,count] of values){const m=el('div',undefined,'metric');m.append(el('strong',count),el('span',name));byId('summary').append(m)}}
-async function init(){try{const response=await fetch('projects.json',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.schema!==1||!Array.isArray(data.projects))throw Error('Invalid schema');projects=data.projects;initTasks();stats();render();byId('search').addEventListener('input',render);byId('filter').addEventListener('change',render)}catch(e){byId('notice').textContent='Регистърът не се зареди. Отвори Markdown регистъра от менюто.'}}
+async function init(){try{const response=await fetch('projects.json',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.schema!==1||!Array.isArray(data.projects))throw Error('Invalid schema');projects=data.projects;initTasks();setupMigration();stats();render();byId('search').addEventListener('input',render);byId('filter').addEventListener('change',render)}catch(e){byId('notice').textContent='Регистърът не се зареди. Отвори Markdown регистъра от менюто.'}}
 if(typeof document!=='undefined'){
  import('../my-tools/cloud.js?v=1').then(module=>{
   cloud=module;let started=false;

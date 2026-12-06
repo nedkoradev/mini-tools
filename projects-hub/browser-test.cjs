@@ -13,6 +13,13 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   await page.getByRole('button',{name:'Вход с Google'}).click();
   await page.getByRole('link',{name:/My Projects Hub/}).click();
   await page.waitForSelector('.project');
+  await page.evaluate(()=>{localStorage.setItem('projects-hub:tasks:v1:nediq',JSON.stringify([{id:'global1',text:'Global import A',done:false}]));localStorage.setItem('projects-hub:tasks:v1:projects-hub',JSON.stringify([{id:'global2',text:'Global import B',done:true}]))});
+  await page.reload();await page.waitForSelector('.project');
+  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Прехвърли всички локални задачи'}).click();
+  await page.getByText('Импортирани: 2.',{exact:false}).waitFor();
+  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Прехвърли всички локални задачи'}).click();
+  await page.getByText('Импортирани: 0.',{exact:false}).waitFor();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('projects-hub:tasks:v1:nediq'))[0].text),'Global import A');
   const total=await page.locator('.project').count();assert.ok(total>=10);
   await page.locator('#filter').selectOption('development');assert.ok(await page.locator('.project').count()>=1);
   await page.locator('#filter').selectOption('');

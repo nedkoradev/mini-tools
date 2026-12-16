@@ -22,10 +22,14 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('projects-hub:tasks:v1:nediq'))[0].text),'Global import A');
   const card=name=>page.locator('.project').filter({has:page.getByRole('heading',{name,exact:true})});
   const pending=name=>card(name).locator('.next-tasks li').allTextContents();
+  const panel=name=>card(name).locator('.next');
+  const assertEmpty=async name=>{await panel(name).locator('strong:only-child').waitFor();assert.equal(await panel(name).textContent(),'Следваща стъпка');assert.equal(await panel(name).evaluate(e=>e.classList.contains('has-tasks')),false);assert.equal(await panel(name).evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(240, 245, 249)')};
+  const assertYellow=async name=>{await card(name).locator('.next.has-tasks').waitFor();assert.equal(await panel(name).evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 246, 216)')};
   assert.deepEqual(await pending('NED-IQ'),['Global import A']);
   assert.deepEqual(await pending('My Projects Hub'),[]);
-  await card('My Projects Hub').locator('.next').getByText('Всички задачи са изпълнени.').waitFor();
-  await card('Family Albums').locator('.next').getByText('Няма записани задачи.').waitFor();
+  await assertYellow('NED-IQ');
+  await assertEmpty('My Projects Hub');
+  await assertEmpty('Family Albums');
   const total=await page.locator('.project').count();assert.ok(total>=10);
   await page.locator('#filter').selectOption('development');assert.ok(await page.locator('.project').count()>=1);
   await page.locator('#filter').selectOption('');
@@ -44,7 +48,7 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   await page.locator('#search').fill('Family Albums');await page.getByRole('button',{name:'Документация',exact:true}).click();
   assert.equal(await docs.locator('h2').textContent(),'Документация · Family Albums');assert.equal(await docs.locator('a').count(),0);
   await docs.getByRole('button',{name:'Затвори'}).click();await page.locator('#search').fill('Garmin');
-  await card('My Tennis Diary').locator('.next').getByText('Няма записани задачи.').waitFor();
+  await assertEmpty('My Tennis Diary');
   await page.getByRole('button',{name:'Следващи стъпки'}).click();
   const dialog=page.getByRole('dialog');await dialog.waitFor();
   assert.match(await dialog.locator('h2').textContent(),/My Tennis Diary/);
@@ -54,6 +58,7 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   }
   await dialog.locator('.tasks-list .task-box').nth(1).waitFor();assert.equal(await dialog.locator('.tasks-list .task-box').count(),2);
   assert.deepEqual(await pending('My Tennis Diary'),['Тестова задача 1','Тестова задача 2']);
+  await assertYellow('My Tennis Diary');
   const first=dialog.locator('.tasks-list .task-box').first();
   await first.getByRole('checkbox').check();await first.locator('.task-text').waitFor();
   assert.ok(await first.locator('.task-text').evaluate(e=>getComputedStyle(e).textDecorationLine.includes('line-through')));
@@ -83,6 +88,7 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   await dialog.getByText('Локална задача за импорт',{exact:true}).waitFor();
   assert.equal(await dialog.locator('.tasks-list .task-box').count(),1);
   assert.ok(await dialog.getByRole('checkbox').isChecked());
+  await assertEmpty('Family Albums');
   page.once('dialog',d=>d.accept());await dialog.getByRole('button',{name:'Прехвърли локалните задачи'}).click();
   await dialog.getByText('Импортирани: 0.',{exact:false}).waitFor();
   assert.equal(await dialog.locator('.tasks-list .task-box').count(),1);
@@ -98,6 +104,7 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   await dialog.getByRole('button',{name:'Затвори'}).click();
   await page.locator('#search').fill('');assert.equal(await page.locator('.project').count(),total);
   assert.deepEqual(await pending('Family Albums'),['Отделна задача']);
+  await assertYellow('Family Albums');
   assert.deepEqual(await pending('My Tennis Diary'),['Тестова задача 2']);
   assert.deepEqual(await pending('NED-IQ'),['Global import A']);
   for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:850});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow at '+width)}
@@ -139,6 +146,7 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   await page.getByRole('button',{name:'Вход с Google'}).click();await page.waitForSelector('.project');
   await card('Family Albums').locator('.next-tasks li').waitFor();
   assert.deepEqual(await pending('Family Albums'),['Отделна задача']);
+  await assertYellow('Family Albums');
   assert.deepEqual(await pending('My Tennis Diary'),['Тестова задача 2']);
   assert.deepEqual(errors,[]);
   for(const href of await page.locator('a[href^="projects/"]').evaluateAll(xs=>xs.map(a=>a.href)))assert.equal((await page.request.get(href)).status(),200);

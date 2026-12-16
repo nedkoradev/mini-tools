@@ -7,11 +7,13 @@ function list(items){const ul=el('ul');for(const item of items)ul.append(el('li'
 const taskFeeds=new Map(),nextPanels=new Map();
 let feedSession=0;
 function renderNext(panel,feed){
+ panel.className='next';
  panel.replaceChildren(el('strong','Следваща стъпка'));
  if(!feed||feed.status==='loading'){panel.append(el('span','Зареждане на задачи…','next-message'));return}
  if(feed.status==='error'){panel.append(el('span','Задачите не могат да се заредят.','next-message'));return}
  const pending=feed.items.filter(t=>!t.done&&!t.deleted);
- if(!pending.length){panel.append(el('span',feed.items.length?'Всички задачи са изпълнени.':'Няма записани задачи.','next-message'));return}
+ if(!pending.length)return;
+ panel.className='next has-tasks';
  const ul=list(pending.map(t=>t.text));ul.className='next-tasks';panel.append(ul);
 }
 function card(p){const article=el('article',undefined,'project');article.append(el('span',labels[p.status],'badge '+p.status),el('h2',p.name),el('p',p.goal),el('p','Версия: '+p.version+' · Проверено: '+p.checked,'meta'));

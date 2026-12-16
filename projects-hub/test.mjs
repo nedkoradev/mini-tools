@@ -35,3 +35,30 @@ test('documentation audits cover every project and hide private links',()=>{
  for(const p of data.projects){assert.deepEqual(p.documentation.entries.map(e=>e.name).sort(),names);for(const entry of p.documentation.entries)if(!p.repo)assert.equal(entry.path,undefined)}
  const tennis=data.projects.find(p=>p.id==='my-tennis-diary');assert.equal(tennis.documentation.entries.find(e=>e.name==='AGENTS.md').status,'present');assert.equal(tennis.documentation.entries.find(e=>e.name==='PROJECT_CONTEXT.md').status,'missing');
 });
+
+test('card previews share one feed per project and erase private data on auth changes',()=>{
+ class Node{constructor(tag){this.tag=tag;this.children=[];this.events={}}append(...nodes){this.children.push(...nodes)}addEventListener(k,v){this.events[k]=v}replaceChildren(...nodes){this.children=nodes}}
+ const subscriptions=[];
+ const ctx=vm.createContext({testCloud:{watchTasks(u,id,accept,reject){const sub={u,id,accept,reject,closed:false};subscriptions.push(sub);return()=>{sub.closed=true}}}});
+ vm.runInContext(code,ctx);ctx.document={createElement:t=>new Node(t)};
+ const one=ctx.card(data.projects[0]).children.find(x=>x.className==='next');
+ const two=ctx.card(data.projects[1]).children.find(x=>x.className==='next');
+ const first=data.projects[0].id,second=data.projects[1].id;
+ vm.runInContext("uid='owner';cloud=testCloud",ctx);
+ ctx.watchProjectTasks(first);ctx.watchProjectTasks(first);ctx.watchProjectTasks(second);
+ assert.equal(subscriptions.length,2);
+ assert.equal(one.children[1].textContent,'Зареждане на задачи…');
+ subscriptions[0].accept([{text:'<b>One</b>',done:false},{text:'Complete',done:true},{text:'Two',done:false},{text:'Deleted',deleted:true}]);
+ assert.deepEqual(one.children[1].children.map(n=>n.textContent),['<b>One</b>','Two']);
+ assert.equal(two.children[1].textContent,'Зареждане на задачи…');
+ subscriptions[1].accept([{text:'Complete',done:true}]);
+ assert.equal(two.children[1].textContent,'Всички задачи са изпълнени.');
+ subscriptions[1].reject();
+ assert.equal(two.children[1].textContent,'Задачите не могат да се заредят.');
+ ctx.watchProjectTasks(second);assert.equal(subscriptions.length,3);assert.ok(subscriptions[1].closed);
+ subscriptions[2].accept([]);assert.equal(two.children[1].textContent,'Няма записани задачи.');
+ vm.runInContext("uid=null;clearTaskFeeds()",ctx);
+ assert.ok(subscriptions.every(s=>s.closed));
+ subscriptions[0].accept([{text:'Stale',done:false}]);
+ assert.equal(one.children[1].textContent,'Зареждане на задачи…');
+});

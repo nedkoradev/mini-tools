@@ -20,6 +20,12 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Прехвърли всички локални задачи'}).click();
   await page.getByText('Импортирани: 0.',{exact:false}).waitFor();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('projects-hub:tasks:v1:nediq'))[0].text),'Global import A');
+  const card=name=>page.locator('.project').filter({has:page.getByRole('heading',{name,exact:true})});
+  const pending=name=>card(name).locator('.next-tasks li').allTextContents();
+  assert.deepEqual(await pending('NED-IQ'),['Global import A']);
+  assert.deepEqual(await pending('My Projects Hub'),[]);
+  await card('My Projects Hub').locator('.next').getByText('Всички задачи са изпълнени.').waitFor();
+  await card('Family Albums').locator('.next').getByText('Няма записани задачи.').waitFor();
   const total=await page.locator('.project').count();assert.ok(total>=10);
   await page.locator('#filter').selectOption('development');assert.ok(await page.locator('.project').count()>=1);
   await page.locator('#filter').selectOption('');
@@ -38,6 +44,7 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   await page.locator('#search').fill('Family Albums');await page.getByRole('button',{name:'Документация',exact:true}).click();
   assert.equal(await docs.locator('h2').textContent(),'Документация · Family Albums');assert.equal(await docs.locator('a').count(),0);
   await docs.getByRole('button',{name:'Затвори'}).click();await page.locator('#search').fill('Garmin');
+  await card('My Tennis Diary').locator('.next').getByText('Няма записани задачи.').waitFor();
   await page.getByRole('button',{name:'Следващи стъпки'}).click();
   const dialog=page.getByRole('dialog');await dialog.waitFor();
   assert.match(await dialog.locator('h2').textContent(),/My Tennis Diary/);
@@ -46,19 +53,24 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
    await dialog.locator('textarea').fill(text);await dialog.getByRole('button',{name:'Запази',exact:true}).click();
   }
   await dialog.locator('.tasks-list .task-box').nth(1).waitFor();assert.equal(await dialog.locator('.tasks-list .task-box').count(),2);
+  assert.deepEqual(await pending('My Tennis Diary'),['Тестова задача 1','Тестова задача 2']);
   const first=dialog.locator('.tasks-list .task-box').first();
   await first.getByRole('checkbox').check();await first.locator('.task-text').waitFor();
   assert.ok(await first.locator('.task-text').evaluate(e=>getComputedStyle(e).textDecorationLine.includes('line-through')));
+  assert.deepEqual(await pending('My Tennis Diary'),['Тестова задача 2']);
   await dialog.getByRole('button',{name:'Затвори'}).click();
   await page.reload();await page.waitForSelector('.project');
   await page.locator('#search').fill('Garmin');await page.getByRole('button',{name:'Следващи стъпки'}).click();
   assert.equal(await dialog.locator('.tasks-list .task-box').count(),2);
   assert.ok(await first.getByRole('checkbox').isChecked());
+  assert.deepEqual(await pending('My Tennis Diary'),['Тестова задача 2']);
   await first.getByRole('checkbox').uncheck();
   await first.getByRole('button',{name:'Редактирай'}).click();await dialog.locator('textarea').fill('Редактирана задача');await dialog.getByRole('button',{name:'Запази',exact:true}).click();
   assert.equal(await first.locator('.task-text').textContent(),'Редактирана задача');
+  assert.deepEqual(await pending('My Tennis Diary'),['Редактирана задача','Тестова задача 2']);
   page.once('dialog',d=>d.accept());await first.getByRole('button',{name:'Изтрий'}).click();
   assert.equal(await dialog.locator('.tasks-list .task-box').count(),1);
+  assert.deepEqual(await pending('My Tennis Diary'),['Тестова задача 2']);
   await dialog.getByRole('button',{name:'Затвори'}).click();
   await page.locator('#search').fill('Family Albums');await page.getByRole('button',{name:'Следващи стъпки'}).click();
   await dialog.getByText('Няма записани задачи.',{exact:false}).waitFor();
@@ -85,6 +97,9 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:850});assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'task dialog overflow at '+width)}
   await dialog.getByRole('button',{name:'Затвори'}).click();
   await page.locator('#search').fill('');assert.equal(await page.locator('.project').count(),total);
+  assert.deepEqual(await pending('Family Albums'),['Отделна задача']);
+  assert.deepEqual(await pending('My Tennis Diary'),['Тестова задача 2']);
+  assert.deepEqual(await pending('NED-IQ'),['Global import A']);
   for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:850});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow at '+width)}
   await page.getByRole('link',{name:'Архитектура →',exact:true}).click();
   await page.waitForSelector('.arch-project');assert.equal(await page.locator('.arch-project').count(),total);
@@ -117,9 +132,14 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   await page.getByRole('link',{name:'← My Projects Hub'}).click();await page.waitForSelector('.project');
   await page.getByRole('button',{name:'Изход',exact:true}).click();
   assert.equal(await page.locator('#private-content').isVisible(),false);
+  assert.equal(await page.locator('.next-tasks li').count(),0);
+  assert.equal(await page.locator('#tasks-list .task-text').count(),0);
   await page.reload();await page.getByRole('button',{name:'Вход с Google'}).waitFor();
   assert.equal(await page.locator('#private-content').isVisible(),false);
   await page.getByRole('button',{name:'Вход с Google'}).click();await page.waitForSelector('.project');
+  await card('Family Albums').locator('.next-tasks li').waitFor();
+  assert.deepEqual(await pending('Family Albums'),['Отделна задача']);
+  assert.deepEqual(await pending('My Tennis Diary'),['Тестова задача 2']);
   assert.deepEqual(errors,[]);
   for(const href of await page.locator('a[href^="projects/"]').evaluateAll(xs=>xs.map(a=>a.href)))assert.equal((await page.request.get(href)).status(),200);
   console.log('Browser checks passed');

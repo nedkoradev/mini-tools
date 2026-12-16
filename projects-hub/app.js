@@ -4,8 +4,18 @@ const byId=id=>document.getElementById(id);
 function el(tag,content,cls){const node=document.createElement(tag);if(content!==undefined)node.textContent=content;if(cls)node.className=cls;return node}
 function link(text,url){const a=el('a',text);a.href=url;return a}
 function list(items){const ul=el('ul');for(const item of items)ul.append(el('li',item));return ul}
+const taskFeeds=new Map(),nextPanels=new Map();
+let feedSession=0;
+function renderNext(panel,feed){
+ panel.replaceChildren(el('strong','Следваща стъпка'));
+ if(!feed||feed.status==='loading'){panel.append(el('span','Зареждане на задачи…','next-message'));return}
+ if(feed.status==='error'){panel.append(el('span','Задачите не могат да се заредят.','next-message'));return}
+ const pending=feed.items.filter(t=>!t.done&&!t.deleted);
+ if(!pending.length){panel.append(el('span',feed.items.length?'Всички задачи са изпълнени.':'Няма записани задачи.','next-message'));return}
+ const ul=list(pending.map(t=>t.text));ul.className='next-tasks';panel.append(ul);
+}
 function card(p){const article=el('article',undefined,'project');article.append(el('span',labels[p.status],'badge '+p.status),el('h2',p.name),el('p',p.goal),el('p','Версия: '+p.version+' · Проверено: '+p.checked,'meta'));
-const next=el('div',undefined,'next');next.append(el('strong','Следваща стъпка'),el('span',p.next[0]));article.append(next);
+const next=el('div',undefined,'next');nextPanels.set(p.id,next);renderNext(next,taskFeeds.get(p.id));article.append(next);
 const actions=el('div',undefined,'actions');if(p.url)actions.append(link('Сайт ↗',p.url));if(p.repo)actions.append(link('GitHub ↗',p.repo+(p.path?'/tree/main/'+p.path:'')));actions.append(link('Брифинг','projects/'+p.id+'.md'),link('Архитектура','architecture.html?project='+encodeURIComponent(p.id)));
 const docs=el('button','Документация');docs.type='button';docs.addEventListener('click',()=>openDocumentation(p,docs));actions.append(docs);
 const b=el('button','Следващи стъпки','primary');b.type='button';b.addEventListener('click',()=>openTasks(p,b));actions.append(b);article.append(actions);
@@ -48,8 +58,43 @@ function readTasks(id){
  if(!Array.isArray(data)||data.some(t=>!t||typeof t.id!=='string'||typeof t.text!=='string'||typeof t.done!=='boolean')||new Set(data.map(t=>t.id)).size!==data.length)throw Error('Invalid saved tasks');
  return data;
 }
-let cloud,uid=null,taskProject=null,editingId=null,taskOpener=null,unsubscribe=null;
+let cloud,uid=null,taskProject=null,editingId=null,taskOpener=null;
 let taskItems=[],taskReady=false,busy=false,session=0;
+// One server-confirmed subscription per project, shared by its card and editor.
+// Invalidate old callbacks before clearing personal content on auth changes.
+function clearTaskFeeds(){
+ feedSession++;
+ for(const feed of taskFeeds.values())feed.unsubscribe?.();
+ taskFeeds.clear();
+ for(const panel of nextPanels.values())renderNext(panel,null);
+}
+function syncTaskFeed(id,feed){
+ const panel=nextPanels.get(id);
+ if(panel)renderNext(panel,feed);
+ if(taskProject?.id!==id)return;
+ const first=!taskReady;
+ taskReady=feed.status==='ready';taskItems=taskReady?feed.items:[];
+ renderTasks();
+ if(feed.status==='error')taskStatus('Няма потвърден облачен достъп. Затвори и отвори списъка отново.');
+ else if(taskReady&&first)taskStatus('Синхронизирано.');
+}
+function watchProjectTasks(id){
+ if(!uid)return;
+ const old=taskFeeds.get(id);
+ if(old&&old.status!=='error')return;
+ old?.unsubscribe?.();
+ const token=feedSession,u=uid,feed={status:'loading',items:[],unsubscribe:null};
+ taskFeeds.set(id,feed);syncTaskFeed(id,feed);
+ const current=()=>token===feedSession&&uid===u&&taskFeeds.get(id)===feed;
+ const onError=()=>{if(current()){feed.status='error';feed.items=[];syncTaskFeed(id,feed)}};
+ try{
+  feed.unsubscribe=cloud.watchTasks(u,id,items=>{
+   if(!current())return;
+   feed.status='ready';feed.items=items;syncTaskFeed(id,feed);
+  },onError);
+ }catch(e){onError()}
+}
+function watchAllTasks(){if(uid)for(const p of projects)watchProjectTasks(p.id)}
 function taskButton(text,fn,cls){const b=el('button',text,cls);b.type='button';b.disabled=!taskReady||busy;b.addEventListener('click',fn);return b}
 function taskStatus(message){byId('tasks-status').textContent=message}
 function resetTaskForm(){editingId=null;byId('tasks-form').hidden=true;byId('tasks-text').value='';}
@@ -96,19 +141,17 @@ async function perform(operation,message,after){
  finally{if(token===session){busy=false;renderTasks()}}
 }
 function closeTasks(){
- session++;unsubscribe?.();unsubscribe=null;taskProject=null;taskItems=[];taskReady=false;busy=false;
+ session++;taskProject=null;taskItems=[];taskReady=false;busy=false;
  resetTaskForm();byId('tasks-list').replaceChildren();byId('tasks-count').textContent='';byId('tasks-import').hidden=true;taskStatus('');
 }
 function openTasks(p,opener){
  if(!uid)return;
- closeTasks();taskProject=p;taskOpener=opener;const token=session;
+ closeTasks();taskProject=p;taskOpener=opener;
  byId('tasks-title').textContent='Следващи стъпки · '+p.name;taskStatus('Зареждане от облака…');
  try{byId('tasks-import').hidden=!readTasks(p.id).length}catch(e){taskStatus('Локалният архив не може да се прочете; не е променен.')}
  renderTasks();byId('tasks-dialog').showModal();
- unsubscribe=cloud.watchTasks(uid,p.id,items=>{
-  if(token!==session)return;
-  const first=!taskReady;taskItems=items;taskReady=true;renderTasks();if(first)taskStatus('Синхронизирано.');
- },()=>{if(token!==session)return;taskReady=false;taskItems=[];renderTasks();taskStatus('Няма потвърден облачен достъп. Затвори и отвори списъка отново.')});
+ watchProjectTasks(p.id);
+ const feed=taskFeeds.get(p.id);if(feed)syncTaskFeed(p.id,feed);
 }
 function initTasks(){
  const dialog=byId('tasks-dialog');
@@ -158,16 +201,18 @@ function setupMigration(){
  });
 }
 function matches(p,query,status){return (!status||p.status===status)&&[p.name,p.goal,p.architecture,p.version,...p.next,...p.done].join(' ').toLocaleLowerCase('bg').includes(query.toLocaleLowerCase('bg').trim())}
-function render(){const found=projects.filter(p=>matches(p,byId('search').value,byId('filter').value));byId('cards').replaceChildren(...found.map(card));byId('notice').textContent=found.length+' от '+projects.length+' проекта';}
+function render(){const found=projects.filter(p=>matches(p,byId('search').value,byId('filter').value));nextPanels.clear();byId('cards').replaceChildren(...found.map(card));byId('notice').textContent=found.length+' от '+projects.length+' проекта';}
 function stats(){const values=[['Всички',projects.length],['Активни',projects.filter(p=>p.status==='active').length],['В разработка',projects.filter(p=>p.status==='development').length],['Други',projects.filter(p=>['prototype','personal'].includes(p.status)).length]];for(const [name,count] of values){const m=el('div',undefined,'metric');m.append(el('strong',count),el('span',name));byId('summary').append(m)}}
-async function init(){try{const response=await fetch('projects.json',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.schema!==1||!Array.isArray(data.projects))throw Error('Invalid schema');projects=data.projects;initDocumentation();initTasks();setupMigration();stats();render();byId('search').addEventListener('input',render);byId('filter').addEventListener('change',render)}catch(e){byId('notice').textContent='Регистърът не се зареди. Отвори Markdown регистъра от менюто.'}}
+async function init(){try{const response=await fetch('projects.json',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.schema!==1||!Array.isArray(data.projects))throw Error('Invalid schema');projects=data.projects;initDocumentation();initTasks();setupMigration();stats();render();watchAllTasks();byId('search').addEventListener('input',render);byId('filter').addEventListener('change',render)}catch(e){byId('notice').textContent='Регистърът не се зареди. Отвори Markdown регистъра от менюто.'}}
 if(typeof document!=='undefined'){
  import('../my-tools/cloud.js?v=1').then(module=>{
   cloud=module;let started=false;
   cloud.mountAuth(nextUid=>{
+   const changed=uid!==nextUid;
    uid=nextUid;byId('private-content').hidden=!uid;
-   if(!uid){if(byId('docs-dialog').open)byId('docs-dialog').close();if(byId('tasks-dialog').open)byId('tasks-dialog').close();closeTasks();return}
-   if(!started){started=true;init()}
+   if(changed||!uid){clearTaskFeeds();if(byId('docs-dialog').open)byId('docs-dialog').close();if(byId('tasks-dialog').open)byId('tasks-dialog').close();closeTasks()}
+   if(!uid)return;
+   if(!started){started=true;init()}else watchAllTasks();
   });
  }).catch(()=>{byId('auth-status').textContent='Входът не се зареди. Провери връзката и презареди.'});
 }

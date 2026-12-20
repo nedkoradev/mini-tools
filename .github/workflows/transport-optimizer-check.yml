@@ -1,0 +1,29 @@
+name: Transport Lab checks
+on:
+  pull_request:
+    paths:
+      - 'transport-optimizer/**'
+      - '.github/workflows/transport-optimizer-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'transport-optimizer/**'
+      - '.github/workflows/transport-optimizer-check.yml'
+permissions:
+  contents: read
+concurrency:
+  group: transport-lab-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax
+        run: for f in transport-optimizer/*.mjs; do node --check "$f"; done
+      - name: Solver regression tests
+        run: node --test transport-optimizer/tests/*.test.mjs

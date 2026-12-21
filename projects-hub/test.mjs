@@ -48,8 +48,16 @@ test('card previews share one feed per project and erase private data on auth ch
  ctx.watchProjectTasks(first);ctx.watchProjectTasks(first);ctx.watchProjectTasks(second);
  assert.equal(subscriptions.length,2);
  assert.equal(one.children[1].textContent,'Зареждане на задачи…');
- subscriptions[0].accept([{text:'<b>One</b>',done:false},{text:'Complete',done:true},{text:'Two',done:false},{text:'Deleted',deleted:true}]);
- assert.deepEqual(one.children[1].children.map(n=>n.textContent),['<b>One</b>','Two']);
+ subscriptions[0].accept([{text:'<b>One</b>',done:false},{text:'Complete',done:true},{text:'Two',done:false},{text:'Three',done:false},{text:'Four',done:false},{text:'Deleted',deleted:true}]);
+ assert.deepEqual(one.children[1].children.map(n=>n.children[0].textContent),['<b>One</b>','Two']);
+ assert.equal(one.children[2].textContent,'Още 2 задачи');
+ assert.equal(one.children[1].children[0].children[0].className,'next-task-preview');
+ subscriptions[0].accept([{text:'First',done:false},{text:'Second',done:false},{text:'Third',done:false}]);
+ assert.equal(one.children[2].textContent,'Още 1 задача');
+ subscriptions[0].accept([{text:'First',done:true},{text:'Second',done:false},{text:'Third',done:false}]);
+ assert.deepEqual(one.children[1].children.map(n=>n.children[0].textContent),['Second','Third']);assert.equal(one.children.length,2);
+ subscriptions[0].accept([{text:'Only',done:false}]);
+ assert.equal(one.children[1].children.length,1);assert.equal(one.children.length,2);
  assert.equal(one.className,'next has-tasks');
  assert.equal(two.className,'next');
  assert.equal(two.children[1].textContent,'Зареждане на задачи…');

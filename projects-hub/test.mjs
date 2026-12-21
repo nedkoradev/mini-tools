@@ -51,6 +51,7 @@ test('card previews share one feed per project and erase private data on auth ch
  subscriptions[0].accept([{text:'<b>One</b>',done:false},{text:'Complete',done:true},{text:'Two',done:false},{text:'Three',done:false},{text:'Four',done:false},{text:'Deleted',deleted:true}]);
  assert.deepEqual(one.children[1].children.map(n=>n.children[0].textContent),['<b>One</b>','Two']);
  assert.equal(one.children[2].textContent,'Още 2 задачи');
+ assert.equal(one.children[1].tag,'ol');
  assert.equal(one.children[1].children[0].children[0].className,'next-task-preview');
  subscriptions[0].accept([{text:'First',done:false},{text:'Second',done:false},{text:'Third',done:false}]);
  assert.equal(one.children[2].textContent,'Още 1 задача');
@@ -72,4 +73,16 @@ test('card previews share one feed per project and erase private data on auth ch
  assert.ok(subscriptions.every(s=>s.closed));
  subscriptions[0].accept([{text:'Stale',done:false}]);
  assert.equal(one.children[1].textContent,'Зареждане на задачи…');assert.equal(one.className,'next');
+});
+
+test('pending task numbers are derived from current order and manual prefixes are not duplicated',()=>{
+ const ctx=vm.createContext({});vm.runInContext(code,ctx);
+ const entries=[{id:'a',text:'7. Първа задача',done:false},{id:'b',text:'2.Втора задача',done:true},{id:'c',text:'14) Трета задача\n1. Подзадача',done:false},{id:'d',text:'4. Изтрита',deleted:true},{id:'e',text:'3.0 версия',done:false},{id:'f',text:'21.12.2026 дата',done:false}];
+ const view=()=>Array.from(ctx.numberedTasks(entries),x=>[x.task.id,x.number,x.text]);
+ assert.deepEqual(view(),[['a',1,'Първа задача'],['b',null,'Втора задача'],['c',2,'Трета задача\n1. Подзадача'],['e',3,'3.0 версия'],['f',4,'21.12.2026 дата']]);
+ assert.equal(entries[0].text,'7. Първа задача');
+ entries[0].done=true;assert.deepEqual(view().map(x=>x[1]),[null,null,1,2,3]);
+ entries[0].deleted=true;entries[1].deleted=true;assert.deepEqual(view().map(x=>x[1]),[1,2,3]);
+ entries.push({id:'g',text:'Нова задача',done:false});assert.deepEqual(view().map(x=>x[1]),[1,2,3,4]);
+ assert.equal(ctx.taskText('1.'),'1.');
 });

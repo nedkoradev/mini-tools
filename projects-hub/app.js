@@ -4,6 +4,15 @@ const byId=id=>document.getElementById(id);
 function el(tag,content,cls){const node=document.createElement(tag);if(content!==undefined)node.textContent=content;if(cls)node.className=cls;return node}
 function link(text,url){const a=el('a',text);a.href=url;return a}
 function list(items){const ul=el('ul');for(const item of items)ul.append(el('li',item));return ul}
+// The number is a view of the current pending order, never stored in Firestore.
+function taskText(text){
+ const plain=text.replace(/^[ \t]*[1-9]\d{0,2}[.)](?!\d)[ \t]*/,'');
+ return plain.trim()?plain:text;
+}
+function numberedTasks(items){
+ let n=0;
+ return items.filter(task=>!task.deleted).map(task=>({task,text:taskText(task.text),number:task.done?null:++n}));
+}
 const taskFeeds=new Map(),nextPanels=new Map();
 let feedSession=0;
 function renderNext(panel,feed){
@@ -11,12 +20,12 @@ function renderNext(panel,feed){
  panel.replaceChildren(el('strong','Следваща стъпка'));
  if(!feed||feed.status==='loading'){panel.append(el('span','Зареждане на задачи…','next-message'));return}
  if(feed.status==='error'){panel.append(el('span','Задачите не могат да се заредят.','next-message'));return}
- const pending=feed.items.filter(t=>!t.done&&!t.deleted);
+ const pending=numberedTasks(feed.items).filter(t=>t.number!==null);
  if(!pending.length)return;
  panel.className='next has-tasks';
- const ul=el('ul',undefined,'next-tasks');
- for(const task of pending.slice(0,2)){const item=el('li');item.append(el('span',task.text,'next-task-preview'));ul.append(item)}
- panel.append(ul);
+ const ol=el('ol',undefined,'next-tasks');
+ for(const task of pending.slice(0,2)){const item=el('li');item.append(el('span',task.text,'next-task-preview'));ol.append(item)}
+ panel.append(ol);
  const remaining=pending.length-2;
  if(remaining>0)panel.append(el('span','Още '+remaining+(remaining===1?' задача':' задачи'),'next-message next-remaining'));
 }
@@ -108,7 +117,7 @@ function showTaskForm(task){
  if(!taskReady||busy)return;
  editingId=task?.id??null;
  byId('tasks-form-label').textContent=task?'Редактирай задача':'Нова задача';
- byId('tasks-text').value=task?.text??'';
+ byId('tasks-text').value=task?taskText(task.text):'';
  byId('tasks-form').hidden=false;taskStatus('');byId('tasks-text').focus();
 }
 function controls(){
@@ -123,10 +132,10 @@ function renderTasks(){
  controls();
  if(!taskReady)return;
  if(!taskItems.length)container.append(el('p','Няма записани задачи. Натисни „Нова задача“, за да добавиш идея.','tasks-empty'));
- for(const task of taskItems){
+ for(const {task,text,number} of numberedTasks(taskItems)){
   const row=el('div',undefined,'task-box'+(task.done?' task-done':''));
   const label=el('label',undefined,'task-check');const check=el('input');check.type='checkbox';check.checked=task.done;check.disabled=busy;
-  label.append(check,el('span',task.text,'task-text'));row.append(label);
+  label.append(check,el('span',number===null?'':number+'.','task-number'),el('span',text,'task-text'));row.append(label);
   check.addEventListener('change',()=>perform((u,p)=>cloud.updateTask(u,p,task.id,{done:check.checked}),'Задачата е обновена.'));
   const actions=el('div',undefined,'task-actions');
   actions.append(taskButton('Редактирай',()=>showTaskForm(task)),taskButton('Изтрий',()=>{

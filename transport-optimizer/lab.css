@@ -44,3 +44,4 @@ td.ok{color:#1d7a32}td.err{color:#b3261e}
 .legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;margin-top:4px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:4px;vertical-align:-2px}
 @media(max-width:1000px){main{grid-template-columns:1fr}aside{position:static}.views,.lower{grid-template-columns:1fr}}
+label.file input{display:block;margin-top:4px;font-size:13px;max-width:100%}

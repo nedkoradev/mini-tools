@@ -14,7 +14,11 @@ function renderNext(panel,feed){
  const pending=feed.items.filter(t=>!t.done&&!t.deleted);
  if(!pending.length)return;
  panel.className='next has-tasks';
- const ul=list(pending.map(t=>t.text));ul.className='next-tasks';panel.append(ul);
+ const ul=el('ul',undefined,'next-tasks');
+ for(const task of pending.slice(0,2)){const item=el('li');item.append(el('span',task.text,'next-task-preview'));ul.append(item)}
+ panel.append(ul);
+ const remaining=pending.length-2;
+ if(remaining>0)panel.append(el('span','Още '+remaining+(remaining===1?' задача':' задачи'),'next-message next-remaining'));
 }
 function card(p){const article=el('article',undefined,'project');article.append(el('span',labels[p.status],'badge '+p.status),el('h2',p.name),el('p',p.goal),el('p','Версия: '+p.version+' · Проверено: '+p.checked,'meta'));
 const next=el('div',undefined,'next');nextPanels.set(p.id,next);renderNext(next,taskFeeds.get(p.id));article.append(next);

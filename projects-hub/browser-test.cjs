@@ -101,6 +101,24 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   await dialog.getByRole('button',{name:'+ Нова задача'}).click();
   await dialog.locator('textarea').fill('Отделна задача');await dialog.getByRole('button',{name:'Запази',exact:true}).click();
   for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:850});assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'task dialog overflow at '+width)}
+  const longTask='Подробна задача: '+('Проверка на визуализацията и запазване на целия текст. '.repeat(22)).trim();
+  for(const text of [longTask,'Трета задача','Четвърта задача']){
+   await dialog.getByRole('button',{name:'+ Нова задача'}).click();
+   await dialog.locator('textarea').fill(text);await dialog.getByRole('button',{name:'Запази',exact:true}).click();
+  }
+  assert.equal(await dialog.locator('.tasks-list .task-box').count(),4);
+  assert.deepEqual(await pending('Family Albums'),['Отделна задача',longTask]);
+  assert.equal(await panel('Family Albums').locator('.next-remaining').textContent(),'Още 2 задачи');
+  await dialog.getByRole('button',{name:'Затвори'}).click();
+  for(const width of [320,390,768,1440]){
+   await page.setViewportSize({width,height:850});
+   const preview=panel('Family Albums').locator('.next-task-preview').nth(1);
+   assert.ok(await preview.evaluate(e=>e.scrollHeight>e.clientHeight&&e.clientHeight<=3*parseFloat(getComputedStyle(e).lineHeight)+1),'long preview not clamped at '+width);
+  }
+  await card('Family Albums').getByRole('button',{name:'Следващи стъпки'}).click();
+  assert.equal(await dialog.locator('.tasks-list .task-box').count(),4);
+  assert.equal(await dialog.locator('.task-text').nth(1).textContent(),longTask);
+  for(let i=0;i<3;i++){page.once('dialog',d=>d.accept());await dialog.locator('.tasks-list .task-box').nth(1).getByRole('button',{name:'Изтрий'}).click()}
   await dialog.getByRole('button',{name:'Затвори'}).click();
   await page.locator('#search').fill('');assert.equal(await page.locator('.project').count(),total);
   assert.deepEqual(await pending('Family Albums'),['Отделна задача']);

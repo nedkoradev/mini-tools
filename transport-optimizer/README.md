@@ -1,4 +1,4 @@
-# NED-IQ Transport Lab v1.0
+# NED-IQ Transport Lab v1.1
 
 Експериментален оптимизатор за подреждане на плоскости за транспорт:
 https://nedkoradev.github.io/mini-tools/transport-optimizer/
@@ -12,6 +12,7 @@ Lab-ът е отделен от NED-IQ. Промените тук не се пр
 |---|---|
 | `solver.mjs` | Новият алгоритъм v1, проверка на плана (`validate`) и показатели (`metrics`) |
 | `legacy-v016.mjs` | Алгоритъмът на Transport Lab v0.16 без промени, за сравнение |
+| `xlsx.mjs` | Четене на XLSX с разкрой в браузъра (без външна библиотека) |
 | `datasets.mjs` | „Люлин“ (реален проект, 73 детайла) и синтетични набори |
 | `worker.mjs` | Web Worker, изпълнява двата алгоритъма във фонов режим |
 | `app.mjs`, `view3d.mjs`, `lab.css`, `index.html` | Интерфейс, 3D изглед (Three.js r170 в `vendor/`) |

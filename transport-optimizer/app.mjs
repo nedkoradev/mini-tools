@@ -1,6 +1,7 @@
 import {validate, metrics, fits, SOLVER_VERSION} from './solver.mjs';
 import {DATASETS, toPanels} from './datasets.mjs';
 import {LoadView, colorFor, THICK_COLORS} from './view3d.mjs';
+import {readCutList} from './xlsx.mjs';
 
 const $ = id => document.getElementById(id);
 const ALGO = {v1: 'Нов v' + SOLVER_VERSION, v016: 'Стар v0.16'};
@@ -33,6 +34,7 @@ function setPanels(list, key) {
 $('dataset').onchange = () => {
   const k = $('dataset').value;
   if (k === 'custom') { $('customBox').open = true; return; }
+  if (xlsxSets.has(k)) { setPanels(toPanels(xlsxSets.get(k)), k); return; }
   setPanels(toPanels(DATASETS[k].panels), k);
 };
 
@@ -54,6 +56,27 @@ $('useCustom').onclick = () => {
   $('dataset').value = 'custom';
   setPanels(toPanels(list), 'custom:' + Date.now());
 };
+
+$('xlsx').onchange = async () => {
+  const file = $('xlsx').files[0];
+  if (!file) return;
+  try {
+    const r = await readCutList(await file.arrayBuffer());
+    if (!r.panels.length) throw new Error('Няма редове с размери');
+    const key = 'xlsx:' + file.name;
+    let opt = [...$('dataset').options].find(o => o.value === key);
+    if (!opt) $('dataset').add(opt = new Option('XLSX: ' + file.name, key));
+    xlsxSets.set(key, r.panels);
+    $('dataset').value = key;
+    setPanels(toPanels(r.panels), key);
+    $('dataInfo').textContent += ` · от ред ${r.header + 1}` + (r.skipped.length ? ` · пропуснати редове без размери: ${r.skipped.join(', ')}` : '');
+  } catch (e) {
+    $('status').textContent = 'XLSX: ' + (e.message || e);
+  } finally {
+    $('xlsx').value = '';
+  }
+};
+const xlsxSets = new Map();
 
 function readArea() {
   const v = ['W', 'D', 'H'].map(id => Number($(id).value));

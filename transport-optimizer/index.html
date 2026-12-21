@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NED-IQ Transport Lab v1.0</title>
+<title>NED-IQ Transport Lab v1.1</title>
 <link rel="stylesheet" href="lab.css">
 <script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
 </head>
 <body>
 <header>
   <a href="../">Mini Tools</a>
-  <h1>NED-IQ Transport Lab <span class="ver">v1.0</span></h1>
+  <h1>NED-IQ Transport Lab <span class="ver">v1.1</span></h1>
   <p class="sub">Експериментален оптимизатор за подреждане на плоскости за транспорт · геометрична опора и габарити, без проверка на товароносимост</p>
 </header>
 <main>
@@ -18,6 +18,8 @@
     <fieldset>
       <legend>Детайли</legend>
       <label>Набор<select id="dataset"></select></label>
+      <label class="file">Зареди XLSX с разкрой<input id="xlsx" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+      <p class="hint">Нужни колони: „Размер А“, „Размер Б“, „дебелина“ (или дебелина в материала, напр. „18мм“), „брой“; по желание „Етикет“. Файлът се чете само в браузъра.</p>
       <details id="customBox">
         <summary>Собствени данни</summary>
         <p class="hint">Ред: етикет; A; B; дебелина; брой (мм). Разделители: ; , или табулация.</p>

@@ -48,7 +48,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - name: Install emulator test dependencies
         run: npm install --prefix "$RUNNER_TEMP/hub-firebase" --no-audit --no-fund firebase-tools @firebase/rules-unit-testing firebase
       - name: Run Firebase rules tests

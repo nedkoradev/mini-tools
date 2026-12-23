@@ -68,3 +68,6 @@ export async function updateTask(uid,project,id,patch){
   tx.update(ref,change);
  });
 }
+
+// Scoped token for the owner-only manager. Never persisted by this module.
+export async function getManagerToken(uid){ensure(uid);const user=auth.currentUser;const token=await user.getIdToken();ensure(uid);return token}

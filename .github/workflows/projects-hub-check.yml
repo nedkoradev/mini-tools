@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'projects-hub/**'
+      - 'ai-manager/**'
       - 'my-tools/**'
       - 'portal.css'
       - '.github/workflows/projects-hub-check.yml'
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'projects-hub/**'
+      - 'ai-manager/**'
       - 'my-tools/**'
       - 'portal.css'
       - '.github/workflows/projects-hub-check.yml'
@@ -28,7 +30,9 @@ jobs:
           node projects-hub/generate.mjs --check
           node --check projects-hub/app.js
           node --check my-tools/cloud.js
-          node --test projects-hub/test.mjs
+          node --test projects-hub/test.mjs ai-manager/test.mjs
+          node --check ai-manager/app.mjs
+          node --check ai-manager/server.mjs
       - name: Install browser test dependency
         run: |
           npm install --prefix "$RUNNER_TEMP/hub-browser" --no-audit --no-fund playwright@1.62.1
@@ -40,6 +44,7 @@ jobs:
           python3 -m http.server 8769 --bind 127.0.0.1 &
           trap 'kill $!' EXIT
           node projects-hub/browser-test.cjs
+          TEST_URL=http://127.0.0.1:8769/ai-manager/ node ai-manager/browser-test.mjs
   firestore-rules:
     runs-on: ubuntu-latest
     timeout-minutes: 12

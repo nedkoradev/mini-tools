@@ -5,7 +5,7 @@ import {createServer,quota,verifyOwner,sofiaDay} from './server.mjs';
 const id='12345678-1234-1234-1234-123456789abc';
 const request={id,name:'test',description:'D',acceptance:'A',paths:'docs/TEST.md',approved:true};
 test('endpoint excludes credentials, paths and other domains',()=>{
- assert.equal(endpointOrigin('https://ned-ai-manager-123.europe-west1.run.app'),'https://ned-ai-manager-123.europe-west1.run.app');
+ assert.equal(endpointOrigin('https://ned-ai-manager-579302190437.europe-west1.run.app'),'https://ned-ai-manager-579302190437.europe-west1.run.app');
  for(const url of ['https://evil.run.app','http://ned-ai-manager-a.run.app','https://ned-ai-manager-a.run.app.evil.com','https://ned-ai-manager-a.run.app/path','https://x@ned-ai-manager-a.run.app'])assert.throws(()=>endpointOrigin(url));
 });
 test('batch defaults to explicit approval and low risk',()=>{
@@ -68,5 +68,90 @@ test('enabled dispatch creates exactly one structured owner-approved issue in mo
   let response=await fetch(url+'/api/batches',{method:'POST',headers,body});
   assert.equal(response.status,201);assert.equal((await response.json()).number,42);assert.equal(JSON.parse(posted.body).approval,'execute-approved-batch');
   response=await fetch(url+'/api/batches',{method:'POST',headers,body});assert.equal(response.status,200);assert.equal(posts,1);
+ }finally{server.close()}
+});
+
+import {makeMultiBatch} from './logic.mjs';
+import {journalBody,MARK,readJournal,plannerBudget,queueOf,validatePlan,modelCall,inspectCandidate,verifyChecks,verifyScheduler} from './manager.mjs';
+import {generateKeyPairSync,sign} from 'node:crypto';
+const base='a'.repeat(40),head='b'.repeat(40),date='2026-12-24T08:00:00Z';
+const planned=makeMultiBatch({id,name:'Две промени',tasks:[{description:'Една',acceptance:'Видима'},{description:'Две',acceptance:'Проверена'}],paths:'docs/TEST.md',approved:true});
+test('multi task batch preserves unique IDs and rejects unapproved tasks',()=>{
+ assert.equal(planned.body.tasks.length,2);assert.notEqual(planned.body.tasks[0].id,planned.body.tasks[1].id);
+ assert.throws(()=>makeMultiBatch({id,name:'x',tasks:[{description:'a',acceptance:''}],paths:'docs/TEST.md',approved:true}));
+ assert.throws(()=>validatePlan({kind:'plan',reply:'x',name:'test',tasks:[{description:'x',acceptance:'y'}],paths:['unknown.js']},id,new Set()));
+ assert.equal(validatePlan({kind:'plan',reply:'x',name:'test',tasks:[{description:'x',acceptance:'y'}],paths:['docs/NEW.md']},id,new Set()).batch.body.paths[0],'docs/NEW.md');
+});
+test('persistent journal and shared reserve survive restart, failed responses keep reserve',async()=>{
+ const events=[{type:'reserve',id,at:date,purpose:'plan'},{type:'plan',id,at:date,estimatedUsd:.007,batch:planned},{type:'approve',id,at:date,autoPR:true},{type:'dispatch-intent',id,at:date}];
+ const loaded=await readJournal(async path=>path.endsWith('/issues/999')?{...journalBody,user:{login:'nedkoradev'},state:'open'}:events.map((e,i)=>({id:i,body:MARK+JSON.stringify(e),user:{login:'nedkoradev'},created_at:date})),999);
+ assert.equal(queueOf(loaded)[0].queueState,'dispatching');assert.equal(plannerBudget(loaded,'2026-12-18',new Date(date)).estimatedUsd,.007);
+ loaded.push({type:'reserve',id:'22345678-1234-1234-1234-123456789abc',at:date,purpose:'review'});
+ const q=plannerBudget(loaded,'2026-12-18',new Date(date));assert.equal(q.canPlan,false);assert.equal(q.unknown,1);assert.equal(q.accountedUsd,.057);
+ assert.equal(plannerBudget([],'2026-12-18',new Date('2026-12-25T01:00Z')).canPlan,false);
+});
+test('model sends strict bounded Responses request and reports token-based estimate only',async()=>{
+ const r=await modelCall({key:'fixture',prompt:'goal',schema:{type:'object'},fetcher:async(url,o)=>{assert.equal(url,'https://api.openai.com/v1/responses');const b=JSON.parse(o.body);assert.equal(b.store,false);assert.equal(b.model,'gpt-5.4-mini');assert.equal(b.max_output_tokens,2000);assert.equal(b.text.format.strict,true);return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:'{"reply":"ok"}'}]}],usage:{input_tokens:1000,output_tokens:100}})}});assert.equal(r.estimatedUsd,.0012);
+ await assert.rejects(modelCall({key:'fixture',prompt:'x'.repeat(27000),schema:{},fetcher:()=>{throw Error('must not fetch')}}),/твърде голям/i);
+});
+const candidate={number:42,title:'[NED-AI] docs · '+id,body:JSON.stringify(planned.body),run:{id:123,status:'completed',conclusion:'success',head_sha:base}};
+const comparison={status:'ahead',ahead_by:1,behind_by:0,merge_base_commit:{sha:base},commits:[{sha:head}],files:[{filename:'docs/TEST.md',status:'added',patch:'@@\n+test',additions:1,deletions:0}]};
+test('candidate inspect refuses unapproved files, stale branch and unknown head',async()=>{
+ assert.equal((await inspectCandidate(async()=>comparison,candidate)).head,head);
+ await assert.rejects(inspectCandidate(async()=>({...comparison,files:[{filename:'src/auth.js',status:'added'}]}),candidate));
+ await assert.rejects(inspectCandidate(async()=>({...comparison,ahead_by:2}),candidate));
+ await assert.rejects(inspectCandidate(async()=>comparison,{...candidate,run:{...candidate.run,head_sha:null}}));
+});
+test('CI gates require exact head, matching PR, clean merge state and passing workflow',async()=>{
+ const pr={number:5,state:'open',head:{sha:head,repo:{full_name:'nedkoradev/kitchen-calculator'}},base:{ref:'main',repo:{full_name:'nedkoradev/kitchen-calculator'}},mergeable:true,mergeable_state:'clean'};
+ const result={workflow_runs:[{head_sha:head,status:'completed',conclusion:'success',pull_requests:[{number:5}]}]};
+ assert.equal(await verifyChecks(async()=>result,pr,head),true);
+ assert.equal(await verifyChecks(async()=>result,{...pr,mergeable_state:'behind'},head),false);
+ assert.equal(await verifyChecks(async()=>({...result,workflow_runs:[{...result.workflow_runs[0],conclusion:'failure'}]}),pr,head),false);
+ assert.equal(await verifyChecks(async()=>result,pr,base),false);
+});
+test('scheduler checks RSA signature, issuer, expiration, service account and audience',async()=>{
+ const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});const key={...publicKey.export({format:'jwk'}),kid:'k'};
+ const config={schedulerEmail:'scheduler@test.iam.gserviceaccount.com',schedulerAudience:'https://test.run.app/api/scheduled-tick'};const n=new Date(date);const t=+n/1000;
+ function token(overrides={}){const h=Buffer.from(JSON.stringify({alg:'RS256',kid:'k'})).toString('base64url'),p=Buffer.from(JSON.stringify({iss:'https://accounts.google.com',aud:config.schedulerAudience,email:config.schedulerEmail,email_verified:true,iat:t-10,exp:t+300,...overrides})).toString('base64url');return 'Bearer '+h+'.'+p+'.'+sign('RSA-SHA256',Buffer.from(h+'.'+p),privateKey).toString('base64url');}
+ const f=async()=>Response.json({keys:[key]});await verifyScheduler(token(),config,f,n);await assert.rejects(verifyScheduler(token({aud:'bad'}),config,f,n));await assert.rejects(verifyScheduler(token({exp:t-1}),config,f,n));await assert.rejects(verifyScheduler(token()+'bad',config,f,n));
+});
+
+test('end-to-end mock: real structured plan, durable reservation, one dispatch, candidate preview, review and PR (no external calls)',async()=>{
+ let comments=[],issues=[],runs=[],prs=[],modelCalls=0,dispatchCalls=0,prCalls=0,phase='plan';
+ const journal=999;
+ const modOutput=value=>Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(value)}]}],usage:{input_tokens:1000,output_tokens:100}});
+ const fetcher=async(url,o={})=>{
+  if(url.includes('firestore.googleapis.com'))return Response.json({documents:[{fields:{text:{stringValue:'Промени документация'}}}]});
+  if(url.endsWith('/release.json'))return Response.json({version:'test'});
+  if(url.endsWith('/user'))return Response.json({login:'nedkoradev'});
+  if(url.endsWith('/issues/999'))return Response.json({...journalBody,user:{login:'nedkoradev'},state:'open'});
+  if(url.includes('/issues/999/comments')){if(o.method==='POST'){const v={id:comments.length+1,user:{login:'nedkoradev'},created_at:date,body:JSON.parse(o.body).body};comments.push(v);return Response.json(v)}return Response.json(comments);}
+  if(url.includes('/git/trees/'))return Response.json({tree:[{type:'blob',path:'docs/TEST.md'}]});
+  if(url==='https://api.openai.com/v1/responses'){modelCalls++;assert.ok(comments.some(c=>JSON.parse(c.body.slice(MARK.length)).type==='reserve'));return modOutput(phase==='plan'?{kind:'plan',reply:'Реален пакет',name:'Документ',tasks:[{description:'Документ',acceptance:'Проверено'}],paths:['docs/TEST.md']}:{verdict:'pass',summary:'Дифът отговаря'});}
+  if(url.includes('/runs?'))return Response.json({total_count:runs.length,workflow_runs:runs});
+  if(url.includes('/issues?'))return Response.json(issues);
+  if(url.includes('/pulls?'))return Response.json(prs);
+  if(url.includes('/compare/'))return Response.json(comparison);
+  if(url.includes('/contents/'))return Response.json({encoding:'base64',size:4,content:Buffer.from('test').toString('base64')});
+  if(url.endsWith('/issues')&&o.method==='POST'){dispatchCalls++;const i={number:42,...JSON.parse(o.body),state:'open',user:{login:'nedkoradev'},created_at:date};issues.push(i);return Response.json(i);}
+  if(url.endsWith('/pulls')&&o.method==='POST'){prCalls++;const p={number:5,state:'open',head:{ref:'ned-ai/batch-42-123',sha:head}};prs.push(p);return Response.json(p);}
+  throw Error(url);
+ };
+ const server=createServer({token:'fake',enabled:true,start:'2026-12-18',journal,plannerKey:'fake',reviewEnabled:true,now:()=>new Date(date),fetcher});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
+ const headers={Origin:'https://nedkoradev.github.io',Authorization:fakeToken,'Content-Type':'application/json'};
+ const call=async(path,body)=>{const r=await fetch(url+path,{headers,...(body===undefined?{}:{method:'POST',body:JSON.stringify(body)})});return {code:r.status,data:await r.json()}};
+ try{
+  assert.equal((await call('/api/plan',{id,message:'goal',approved:false})).code,400);assert.equal(modelCalls,0);
+  assert.equal((await call('/api/plan',{id,message:'goal',approved:true})).code,200);assert.equal(modelCalls,1);
+  assert.equal((await call('/api/plan',{id,message:'goal',approved:true})).code,200);assert.equal(modelCalls,1);
+  const approval=await call('/api/approve',{id,approved:true,autoPR:true,autoMerge:false});assert.equal(approval.code,200,JSON.stringify(approval));assert.equal(approval.data.next.action,'dispatched');assert.equal(dispatchCalls,1);
+  await call('/api/tick',{});assert.equal(dispatchCalls,1);
+  runs=[{id:123,display_title:'NED-AI-APPROVED #42',status:'completed',conclusion:'success',created_at:date,head_sha:base}];phase='review';
+  assert.equal((await call('/api/candidate/42')).data.files[0].content,'test');
+  assert.equal((await call('/api/tick',{})).data.action,'reviewed');assert.equal(modelCalls,2);
+  assert.equal((await call('/api/tick',{})).data.action,'pr-opened');assert.equal(prCalls,1);
+  assert.equal((await call('/api/tick',{})).data.action,'waiting');assert.equal(prCalls,1);
+  assert.equal((await call('/api/status')).data.plans[0].queueState,'candidate');
  }finally{server.close()}
 });

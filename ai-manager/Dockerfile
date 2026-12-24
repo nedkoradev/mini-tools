@@ -1,6 +1,6 @@
 FROM node:22-alpine
 WORKDIR /app
-COPY --chown=node:node server.mjs logic.mjs manager.mjs ./
+COPY --chown=node:node server.mjs logic.mjs manager.mjs executors.mjs ./
 USER node
 ENV NODE_ENV=production
 ENV PORT=8080

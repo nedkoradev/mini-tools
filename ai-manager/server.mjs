@@ -1,6 +1,7 @@
 import http from 'node:http';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
+import {normalizeObservation,normalizeChoice,batchExecutor,executorState,selectExecutor,fallbackEligible,confirmedExecutorQuota} from './executors.mjs';
 import {makeMultiBatch,MAX_RESERVE} from './logic.mjs';
 import {Fault,sofiaDay,inPilot,repoPath,project,uuid,readJournal,append,plannerBudget,queueOf,planWithAI,inspectCandidate,findPR,openCandidatePR,reviewCandidate,verifyChecks,verifyScheduler,branchName} from './manager.mjs';
 export {sofiaDay};
@@ -52,24 +53,25 @@ async function collect(gh,config,fetcher,now){
   const sha=release?.commit||release?.sha||release?.revision||release?.buildRevision;
   const decision=x.state==='closed'&&x.state_reason==='not_planned'?'rejected':pr?.merged_at?'merged':null;
   let paths=[];try{paths=JSON.parse(x.body).paths||[]}catch{}
-  return {number:x.number,title:x.title,body:x.body,state:x.state,decision,paths,created_at:x.created_at,run:run?runInfo(run):null,pr:pr?{number:pr.number,state:pr.state,merged:!!pr.merged_at,deployed:!!pr.merged_at&&!!sha&&sha===pr.merge_commit_sha}:null};
+  return {number:x.number,title:x.title,body:x.body,executor:batchExecutor(x),state:x.state,decision,paths,created_at:x.created_at,run:run?runInfo(run):null,pr:pr?{number:pr.number,state:pr.state,merged:!!pr.merged_at,deployed:!!pr.merged_at&&!!sha&&sha===pr.merge_commit_sha}:null};
  });
  if(batches.some(x=>!x.run&&x.state==='open'&&now-Date.parse(x.created_at)<10*60*1000)){p.canSubmit=false;p.reason='Има ново задание без потвърден run.'}
  if(batches.some(x=>x.run?.conclusion==='success'&&x.decision!=='rejected'&&!x.pr?.merged)){p.canSubmit=false;p.reason='Има предишен кандидат, който още не е приключен.'}
- const plans=queueOf(events,batches),budget=plannerBudget(events,config.start,now);
+ const plans=queueOf(events,batches),budget=plannerBudget(events,config.start,now),executors=executorState(events,batches,config,now);
+ if(plans.some(p=>p.queueState==='running'&&!batches.find(b=>b.number===p.issue)?.run)){p.canSubmit=false;p.reason='Има възложен пакет без потвърден run.';}
  if(plans.some(p=>p.queueState==='dispatching')||events.some(e=>e.type==='manual-dispatch-intent'&&!batches.some(b=>b.title.endsWith(' · '+e.id)))){p.canSubmit=false;p.reason='Има непотвърдено възлагане. Не се повтаря автоматично.';}
- return {pilot:p,batches,release:release?{version:typeof release.version==='string'?release.version:null}:null,capabilities:{planner:!!config.plannerKey&&!!config.journal,review:config.reviewEnabled&&!!config.journal,merge:config.mergeEnabled&&config.reviewEnabled&&!!config.journal,scheduler:!!config.schedulerEmail&&!!config.schedulerAudience,project:project.name,executor:project.executor},events,plans,budget,day:sofiaDay(now)};
+ return {pilot:p,batches,release:release?{version:typeof release.version==='string'?release.version:null}:null,executors,capabilities:{executorRouting:true,planner:!!config.plannerKey&&!!config.journal,review:config.reviewEnabled&&!!config.journal,merge:config.mergeEnabled&&config.reviewEnabled&&!!config.journal,scheduler:!!config.schedulerEmail&&!!config.schedulerAudience,project:project.name,executor:project.executor},events,plans,budget,day:sofiaDay(now)};
 }
 async function readJson(req){
  if(!String(req.headers['content-type']||'').startsWith('application/json'))throw new Fault(415,'Очаква се JSON.');
  const chunks=[];let size=0;for await(const c of req){size+=c.length;if(size>20000)throw new Fault(413,'Твърде голяма заявка.');chunks.push(c)}
  try{return JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{throw new Fault(400,'Невалидна заявка.')}
 }
-async function submit(gh,status,batch){
+async function submit(gh,status,batch,executor='codex'){
  const existing=status.batches.find(x=>x.title.endsWith(' · '+batch.id));if(existing)return {number:existing.number,existing:true};
  if(!status.pilot.canSubmit)throw new Fault(409,status.pilot.reason);
  const title='[NED-AI] '+batch.name+' · '+batch.id;
- const issue=await gh(repoPath+'/issues',{method:'POST',body:JSON.stringify({title,body:JSON.stringify(batch.body)})});
+ const issue=await gh(repoPath+'/issues',{method:'POST',body:JSON.stringify({title,body:JSON.stringify({...batch.body,...(executor==='claude'?{executor:'claude'}:{})})})});
  if(!Number.isInteger(issue.number))throw new Fault(502,'Няма потвърден номер на задание.');return {number:issue.number};
 }
 const selectBatch=(status,number)=>{const b=status.batches.find(b=>b.number===number);if(!b)throw new Fault(404,'Заданието не е намерено.');return b;};
@@ -89,7 +91,7 @@ async function tick(gh,status,config,now,fetcher){
  if(hour>=18&&!status.events.some(e=>e.type==='daily-report'&&e.day===status.day)){
   const today=status.batches.filter(b=>b.run?.created_at&&sofiaDay(new Date(b.run.created_at))===status.day);
   const events=status.events.filter(e=>sofiaDay(new Date(e.at))===status.day);
-  const summary={type:'daily-report',id:randomUUID(),day:status.day,workerAttempts:today.length,candidates:today.filter(b=>b.run.conclusion==='success').length,merged:today.filter(b=>b.pr?.merged).length,pending:status.plans.filter(p=>['queued','dispatching','running','candidate'].includes(p.queueState)).length,plannerEstimate:+events.filter(e=>['plan','review'].includes(e.type)).reduce((n,e)=>n+(e.estimatedUsd||0),0).toFixed(6),workerReserve:+(today.length*MAX_RESERVE).toFixed(2)};
+  const summary={type:'daily-report',id:randomUUID(),day:status.day,workerAttempts:today.length,claudeAttempts:today.filter(b=>b.executor==='claude').length,codexAttempts:today.filter(b=>b.executor==='codex').length,candidates:today.filter(b=>b.run.conclusion==='success').length,merged:today.filter(b=>b.pr?.merged).length,pending:status.plans.filter(p=>['queued','dispatching','running','candidate'].includes(p.queueState)).length,plannerEstimate:+events.filter(e=>['plan','review'].includes(e.type)).reduce((n,e)=>n+(e.estimatedUsd||0),0).toFixed(6),workerReserve:+(today.length*MAX_RESERVE).toFixed(2)};
   await append(gh,config.journal,summary);return {action:'daily-report',reason:'Дневният отчет е записан в частния журнал.'};
  }
  const p=status.plans.find(p=>p.queueState==='candidate'&&p.autoPR);
@@ -109,12 +111,33 @@ async function tick(gh,status,config,now,fetcher){
   const result=await gh(`${repoPath}/pulls/${pr.number}/merge`,{method:'PUT',body:JSON.stringify({sha:inspection.head,merge_method:'squash'})});if(!result.merged)throw new Fault(409,'GitHub не потвърди сливането.');
   await closeIssue(gh,b,'completed');return {action:'merged',pr:pr.number,issue:b.number,sha:result.sha};
  }
+ // Confirm a provider quota event from the trusted workflow, not an AI message.
+ for(const plan of status.plans.filter(p=>p.queueState==='failed'&&!p.fallback)){
+  const batch=status.batches.find(b=>b.number===plan.issue);
+  if(!['claude','codex'].includes(batch?.executor)||batch.run?.conclusion!=='failure'||status.events.some(e=>e.type==='executor-quota'&&e.issue===batch.number))continue;
+  if(await confirmedExecutorQuota(gh,repoPath,batch)){
+   await append(gh,config.journal,{type:'executor-quota',id:randomUUID(),provider:batch.executor,issue:batch.number,run:batch.run.id});
+   return {action:'quota-detected',reason:batch.executor+' потвърди изчерпан лимит. Няма приложени промени; следващият разрешен слот може да използва друг изпълнител.',issue:batch.number};
+  }
+ }
+ const retry=status.plans.find(p=>fallbackEligible(p,status.batches.find(b=>b.number===p.issue))&&status.events.some(e=>e.type==='executor-quota'&&e.issue===p.issue));
+ if(retry){
+  if(!status.pilot.canSubmit)return {action:'waiting',reason:status.pilot.reason};
+  const previous=selectBatch(status,retry.issue);
+  const choice=selectExecutor({mode:previous.executor==='claude'?'codex':'claude',allowPaid:retry.choice.allowPaid===true},status.executors);
+  if(!choice.executor)return {action:'waiting',reason:choice.reason};
+  if(!await confirmedExecutorQuota(gh,repoPath,previous))return {action:'waiting',reason:'Липсва потвърждение, че няма кандидат от предишния опит.'};
+  const attemptId=randomUUID();
+  await append(gh,config.journal,{type:'fallback-intent',id:retry.id,attemptId,previousIssue:retry.issue,executor:choice.executor,reason:'Потвърден отказ по квота на '+previous.executor+'; '+choice.reason});
+  const result=await submit(gh,status,{...retry.batch,id:attemptId},choice.executor);
+  return {action:'dispatched',issue:result.number,executor:choice.executor};
+ }
  const queued=status.plans.find(p=>p.queueState==='queued');
- if(queued&&status.pilot.canSubmit){await append(gh,config.journal,{type:'dispatch-intent',id:queued.id});const result=await submit(gh,status,queued.batch);return {action:'dispatched',issue:result.number};}
+ if(queued&&status.pilot.canSubmit){const selection=selectExecutor(queued.choice||{mode:'codex',allowPaid:true},status.executors);if(!selection.executor)return {action:'waiting',reason:selection.reason};await append(gh,config.journal,{type:'dispatch-intent',id:queued.id,executor:selection.executor,reason:selection.reason});const result=await submit(gh,status,queued.batch,selection.executor);return {action:'dispatched',issue:result.number,executor:selection.executor};}
  return {action:'waiting',reason:status.pilot.reason||'Няма одобрени пакети в опашката.'};
 }
-export function createServer({token=process.env.GITHUB_TOKEN,start=process.env.NED_AI_PILOT_START,enabled=process.env.NED_AI_SUBMIT_ENABLED==='1',journal=Number(process.env.NED_AI_JOURNAL_ISSUE)||0,plannerKey=process.env.OPENAI_PLANNER_KEY,reviewEnabled=process.env.NED_AI_REVIEW_ENABLED==='1',mergeEnabled=process.env.NED_AI_MERGE_ENABLED==='1',schedulerEmail=process.env.NED_AI_SCHEDULER_EMAIL,schedulerAudience=process.env.NED_AI_SCHEDULER_AUDIENCE,fetcher=fetch,now=()=>new Date()}={}){
- const config={start,enabled,journal,plannerKey,reviewEnabled,mergeEnabled,schedulerEmail,schedulerAudience},gh=makeGithub(token,fetcher);let pending=false;
+export function createServer({token=process.env.GITHUB_TOKEN,start=process.env.NED_AI_PILOT_START,enabled=process.env.NED_AI_SUBMIT_ENABLED==='1',journal=Number(process.env.NED_AI_JOURNAL_ISSUE)||0,plannerKey=process.env.OPENAI_PLANNER_KEY,reviewEnabled=process.env.NED_AI_REVIEW_ENABLED==='1',mergeEnabled=process.env.NED_AI_MERGE_ENABLED==='1',schedulerEmail=process.env.NED_AI_SCHEDULER_EMAIL,schedulerAudience=process.env.NED_AI_SCHEDULER_AUDIENCE,claudeEnabled=process.env.NED_AI_CLAUDE_ENABLED==='1',fetcher=fetch,now=()=>new Date()}={}){
+ const config={start,enabled,journal,plannerKey,reviewEnabled,mergeEnabled,schedulerEmail,schedulerAudience,claudeEnabled},gh=makeGithub(token,fetcher);let pending=false;
  return http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Vary','Origin');
   const json=(status,value)=>{res.statusCode=status;res.end(JSON.stringify(value))};
@@ -126,7 +149,7 @@ export function createServer({token=process.env.GITHUB_TOKEN,start=process.env.N
    if(req.method==='GET'&&/^\/api\/candidate\/[1-9]\d*$/.test(req.url)){
     const status=await collect(gh,config,fetcher,now());return json(200,await candidateView(gh,selectBatch(status,Number(req.url.split('/').pop()))));
    }
-   if(req.method!=='POST'||!['/api/batches','/api/plan','/api/approve','/api/cancel','/api/decision','/api/tick','/api/scheduled-tick'].includes(req.url))throw new Fault(404,'Непозната операция.');
+   if(req.method!=='POST'||!['/api/executors','/api/batches','/api/plan','/api/approve','/api/cancel','/api/decision','/api/tick','/api/scheduled-tick'].includes(req.url))throw new Fault(404,'Непозната операция.');
    if(pending)throw new Fault(409,'Има активна операция. Няма автоматично повторение.');pending=true;
    try{
     const status=await collect(gh,config,fetcher,now());
@@ -136,22 +159,44 @@ export function createServer({token=process.env.GITHUB_TOKEN,start=process.env.N
     if(req.url==='/api/batches'){
      if(b?.body?.approval!=='execute-approved-batch'||b?.body?.risk!=='low'||!Array.isArray(b.body.paths))throw new Fault(400,'Неодобрен пакет.');
      let validated;try{validated=makeMultiBatch({id:b.id,name:b.name,tasks:b.body.tasks,paths:b.body.paths.join('\n'),approved:true})}catch(err){throw new Fault(400,err.message)}
+     // New clients submit a durable approved plan instead of spending a
+     // model call on planning. Legacy clients explicitly approved Codex only.
+     if(b.choice){
+      if(!uuid(validated.id)||!config.journal||!config.enabled||!status.pilot.active)throw new Fault(409,'Няма активен одобрен пилот и постоянен журнал.');
+      let choice;try{choice=normalizeChoice(b.choice)}catch(err){throw new Fault(400,err.message)}
+      const previous=status.plans.find(p=>p.id===validated.id);
+      if(previous)return json(200,{queued:true,existing:true,number:previous.issue??null});
+      await append(gh,journal,{type:'plan',id:validated.id,message:'Ръчно одобрен пакет',reply:'Ръчно одобрен пакет',kind:'plan',batch:validated});
+      await append(gh,journal,{type:'approve',id:validated.id,autoPR:false,autoMerge:false,choice});
+      const updated=await collect(gh,config,fetcher,now());
+      const next=await tick(gh,updated,config,now(),fetcher).catch(e=>({action:'waiting',reason:e.status?e.message:'Следващата операция не е потвърдена.'}));
+      return json(201,{queued:true,next,number:next.issue??null});
+     }
      const existing=status.batches.find(x=>x.title.endsWith(' · '+validated.id));if(existing)return json(200,{number:existing.number,existing:true});
      if(!status.pilot.canSubmit)throw new Fault(409,status.pilot.reason);
-     if(config.journal){if(status.events.some(e=>e.type==='manual-dispatch-intent'&&e.id===validated.id))throw new Fault(409,'Този опит е неподтвърден и няма да бъде повторен.');await append(gh,journal,{type:'manual-dispatch-intent',id:validated.id});}
-     const result=await submit(gh,status,validated);return json(result.existing?200:201,result);
+     let choice;try{choice=b.choice?normalizeChoice(b.choice):{mode:'codex',allowPaid:true}}catch(err){throw new Fault(400,err.message)}
+     const selection=selectExecutor(choice,status.executors);if(!selection.executor)throw new Fault(409,selection.reason);
+     if(config.journal){if(status.events.some(e=>e.type==='manual-dispatch-intent'&&e.id===validated.id))throw new Fault(409,'Този опит е неподтвърден и няма да бъде повторен.');await append(gh,journal,{type:'manual-dispatch-intent',id:validated.id,executor:selection.executor,reason:selection.reason});}
+     const result=await submit(gh,status,validated,selection.executor);return json(result.existing?200:201,result);
     }
     if(!config.journal)throw new Fault(503,'Не е настроен постоянен журнал.');
+    if(req.url==='/api/executors'){
+     // No credentials, account scraping or AI calls: owner records observable quota.
+     let observation;try{observation=normalizeObservation(b)}catch(err){throw new Fault(400,err.message)}
+     await append(gh,journal,{type:'executor-observation',id:randomUUID(),...observation});
+     return json(200,{saved:true});
+    }
     if(req.url==='/api/plan'){
      if(b.approved!==true)throw new Fault(400,'Необходим е одобрен AI разход.');
      return json(200,await planWithAI({gh,events:status.events,config,now:now(),fetcher,message:b.message,id:b.id,backlog:await backlogFor(req.headers.authorization,uid,fetcher)}));
     }
     if(req.url==='/api/approve'||req.url==='/api/cancel'){
      const p=status.plans.find(p=>p.id===b.id);if(!p)throw new Fault(404,'Планът не е намерен.');
-     if(req.url==='/api/cancel'){if(!['draft','queued'].includes(p.queueState))throw new Fault(409,'Пакетът вече е възложен или приключен.');await append(gh,journal,{type:'cancel',id:b.id});return json(200,{cancelled:true});}
+     if(req.url==='/api/cancel'){if(p.queueState==='failed'&&p.choice?.mode==='auto'&&!p.fallback&&!p.fallbackCancelled){await append(gh,journal,{type:'fallback-cancel',id:b.id});return json(200,{cancelled:true});}if(!['draft','queued'].includes(p.queueState))throw new Fault(409,'Пакетът вече е възложен или приключен.');await append(gh,journal,{type:'cancel',id:b.id});return json(200,{cancelled:true});}
      if(p.queueState!=='draft'||b.approved!==true||!status.pilot.active||!config.enabled)throw new Fault(409,'Няма чернова или пилотът не е разрешен.');
      if(b.autoPR===true&&!config.reviewEnabled||b.autoMerge===true&&(!b.autoPR||!config.mergeEnabled))throw new Fault(409,'Не са разрешени избраните операции.');
-     await append(gh,journal,{type:'approve',id:b.id,autoPR:b.autoPR===true,autoMerge:b.autoMerge===true});
+     let choice;try{choice=b.choice?normalizeChoice(b.choice):{mode:'codex',allowPaid:true}}catch(err){throw new Fault(400,err.message)}
+     await append(gh,journal,{type:'approve',id:b.id,autoPR:b.autoPR===true,autoMerge:b.autoMerge===true,choice});
      // approval persists even if quota is blocked. Do not spend if no slot.
      const updated=await collect(gh,config,fetcher,now());
      const next=await tick(gh,updated,config,now(),fetcher).catch(e=>({action:'waiting',reason:e.status?e.message:'Следващата операция не е потвърдена.'}));

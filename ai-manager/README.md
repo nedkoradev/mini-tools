@@ -1,6 +1,6 @@
-# NED AI Development Manager · 0.2.0
+# NED AI Development Manager · 0.3.0
 
-Лично работно пространство (GitHub Pages + съществуващ Cloud Run). NED-IQ е единственият активен проект; `PROJECTS` в `manager.mjs` е началото на регистър със server-side repo, base, worker, checks и executor. Family Albums и Claude не са свързани. Не е позволено да се подава произволно име на repo/model. Няма достъп до клиентските данни на NED-IQ.
+Лично работно пространство (GitHub Pages + съществуващ Cloud Run). NED-IQ е единственият активен проект; `PROJECTS` в `manager.mjs` е началото на регистър със server-side repo, base, worker, checks и executor. Family Albums не е свързан. Claude има отделен worker adapter, изключен по подразбиране. Не е позволено да се подава произволно име на repo/model. Няма достъп до клиентските данни на NED-IQ.
 
 ## Реален поток
 
@@ -28,3 +28,11 @@
 ## Тестове
 
 `node --test ai-manager/test.mjs` — local mocks (no network, no billing). `python3 -m http.server 8137` от repo root + `node ai-manager/browser-test.mjs` — Chromium и API fixtures. CI проверява текущия Projects Hub и Firebase rules. Backend deploy и live OpenAI/PR/scheduler не се считат за потвърдени преди действителна настройка и проверка. Не е необходимо потребителят да стартира тестова платена задача, за да деплойне.
+
+## v0.3 — избор на изпълнител и квоти
+
+- Auto предпочита наличния Claude абонамент, включително при предстоящ бонус/ reset. Codex остава **отделно платен OpenAI API** и се допуска само ако собственикът разреши това за конкретния пакет. Няма автоматично доплащане, четене на ChatGPT Plus или Anthropic Console баланс, нито неофициално извличане на OAuth/кредити от браузър. В Настройки се въвеждат статус, потвърден остатък (незадължителен), reset и срок на бонуса. Източник и час на наблюдението се пазят в частния журнал; след 24h, след изтичане/reset или след нов run данните стават неизвестни, докато се обновят. Потвърден worker отказ остава изчерпан до ново наблюдение. Наличността на бонуса за headless Claude Code и изключеното Extra usage се потвърждават от собственика.
+- Изборът и разрешението са част от точно одобрения пакет, както и при ръчно добавяне в опашка без платен planner. Изборът се записва преди GitHub issue; непотвърден dispatch блокира повторение. При еднозначно потвърдена квота от избрания worker (failure, един trusted quota artifact, без patch/branch/PR) Auto може веднъж да премине към другия предварително разрешен изпълнител. Неясен отказ, отменен run, частична работа или кандидат **не** се повтарят автоматично. Пилотът остава 1 опит на ден, максимум 5 общо; fallback чака следващ разрешен слот, без подновяване на пилота. Резервът е консервативен за всички опити, не фактура; отчетът разделя Claude и Codex.
+- Свързаният worker се променя в отделен PR в private kitchen-calculator (друг репозиторий). Claude CLI работи само с approved text files и контекст в ограничена сесия; не е неограничен агент. Няма клиентски данни, достъп до production, shell или model tools. Съвместимостта с истинския OAuth/бонус не е тествана с платени заявки.
+- Активация **след** успешни проверки и сливане на двата PR-а: 1) Потвърди, че Claude планът включва Code и Extra usage е OFF. 2) В официалния Claude Code CLI `claude setup-token`; стойността добави като GitHub Actions repository secret `CLAUDE_CODE_OAUTH_TOKEN` в kitchen-calculator, никъде в чата. 3) Задай repository variable `NED_AI_CLAUDE_ENABLED=1`. 4) От точния merged mini-tools commit изпълни `ENABLE_CLAUDE=1 bash ai-manager/activate-v03.sh` в Cloud Shell (по подразбиране OFF). Съществуващите service account, secrets, права и контролни флагове не се променят. 5) В Settings запиши потвърдените квоти. Новият frontend блокира възлагане, докато backend v0.3 не е активен, за да не третира Auto като стария платен Codex.
+- Не подновявай стария пилот без отделно одобрен срок/бюджет. Scheduler остава изключен, ако не е настроен; използвай „Координирай сега“ след одобрение. Не е необходима платена заявка за deployment/CI.

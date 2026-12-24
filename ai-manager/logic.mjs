@@ -2,7 +2,7 @@
 export const MAX_RESERVE=1.8;
 export function endpointOrigin(value){
  const u=new URL(String(value).trim());
- if(u.protocol!=='https:'||u.port||u.username||u.password||u.pathname!=='/'||u.search||u.hash||!/^ned-ai-manager-[a-z0-9-]+(?:\.[a-z0-9-]+)*\.run\.app$/.test(u.hostname))throw Error('Невалиден Cloud Run адрес.');
+ if(u.protocol!=='https:'||u.port||u.username||u.password||u.pathname!=='/'||u.search||u.hash||u.hostname!=='ned-ai-manager-579302190437.europe-west1.run.app')throw Error('Невалиден Cloud Run адрес.');
  return u.origin;
 }
 export function normalizePaths(value){
@@ -25,4 +25,12 @@ export function runLabel(run){
  if(run.conclusion==='success')return 'Кандидат за преглед';
  if(run.conclusion==='cancelled')return 'Спрян';
  return 'Блокиран / неуспешен';
+}
+
+export function makeMultiBatch({id,name,tasks,paths,approved}){
+ if(!Array.isArray(tasks)||tasks.length<1||tasks.length>10)throw Error('Пакетът трябва да има 1–10 задачи.');
+ const first=makeBatch({id,name,description:tasks[0]?.description,acceptance:tasks[0]?.acceptance,paths,approved});
+ first.body.tasks=tasks.map((t,i)=>{const checked=makeBatch({id,name,description:t?.description,acceptance:t?.acceptance,paths,approved});return {...checked.body.tasks[0],id:'NED-'+id+'-'+(i+1)}});
+ if(new TextEncoder().encode(JSON.stringify(first.body)).length>16000)throw Error('Пакетът е твърде голям.');
+ return first;
 }

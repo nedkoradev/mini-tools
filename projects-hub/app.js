@@ -39,6 +39,30 @@ if(p.commit&&p.repo)d.append(el('p','Main при проверката: '+p.commi
 if(p.source&&p.repo){const row=el('p');row.append(link('Източник / документация ↗',p.repo+'/blob/main/'+p.source));d.append(row)}
 article.append(d);return article}
 const docStates={present:'Наличен',partial:'Частично',missing:'Липсва',na:'Неприложимо',unknown:'Непотвърдено'};
+// Derived by the coordinator from evidence. Never stored, never marks a task done.
+const MANAGER='https://ned-ai-manager-579302190437.europe-west1.run.app',managed=new Set(['nediq']);
+let aiStatuses={},aiSerial=0;
+async function loadAiStatuses(id){
+ aiStatuses={};const serial=++aiSerial;
+ if(!managed.has(id)||!cloud?.getManagerToken||localStorage.getItem('ned-ai-manager:endpoint:'+uid)==='disconnected')return;
+ try{
+  const token=await cloud.getManagerToken(uid);
+  const r=await fetch(MANAGER+'/api/hub-status?project='+encodeURIComponent(id),{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error'});
+  const data=r.ok?await r.json():null;
+  if(serial!==aiSerial||taskProject?.id!==id)return;
+  aiStatuses=data?.tasks||{};if(!data)aiStatuses.error=true;
+ }catch(e){if(serial!==aiSerial||taskProject?.id!==id)return;aiStatuses={error:true}}
+ if(!busy&&byId('tasks-form').hidden)renderTasks();
+}
+function aiStatus(task){
+ if(!managed.has(taskProject?.id)||task.done)return null;
+ const s=aiStatuses.error?null:Object.hasOwn(aiStatuses,task.id)?aiStatuses[task.id]:{status:'Планирана'};
+ const row=el('p',undefined,'task-ai');
+ row.append(el('span',s?'AI Manager: '+s.status:'AI Manager: статусът не е потвърден'));
+ if(s?.note)row.append(el('span',' · '+s.note));
+ if(s?.pr||s?.issue)row.append(el('span',' · '),link(s.pr?'PR #'+s.pr:'Задание #'+s.issue,'https://github.com/nedkoradev/kitchen-calculator/'+(s.pr?'pull/'+s.pr:'issues/'+s.issue)));
+ return row;
+}
 let docsOpener=null;
 function openDocumentation(p,opener){
  const dialog=byId('docs-dialog'),audit=p.documentation;
@@ -136,6 +160,7 @@ function renderTasks(){
   const row=el('div',undefined,'task-box'+(task.done?' task-done':''));
   const label=el('label',undefined,'task-check');const check=el('input');check.type='checkbox';check.checked=task.done;check.disabled=busy;
   label.append(check,el('span',number===null?'':number+'.','task-number'),el('span',text,'task-text'));row.append(label);
+  const ai=aiStatus(task);if(ai)row.append(ai);
   check.addEventListener('change',()=>perform((u,p)=>cloud.updateTask(u,p,task.id,{done:check.checked}),'Задачата е обновена.'));
   const actions=el('div',undefined,'task-actions');
   actions.append(taskButton('Редактирай',()=>showTaskForm(task)),taskButton('Изтрий',()=>{
@@ -156,7 +181,7 @@ async function perform(operation,message,after){
  finally{if(token===session){busy=false;renderTasks()}}
 }
 function closeTasks(){
- session++;taskProject=null;taskItems=[];taskReady=false;busy=false;
+ session++;aiSerial++;aiStatuses={};taskProject=null;taskItems=[];taskReady=false;busy=false;
  resetTaskForm();byId('tasks-list').replaceChildren();byId('tasks-count').textContent='';byId('tasks-import').hidden=true;taskStatus('');
 }
 function openTasks(p,opener){
@@ -165,7 +190,7 @@ function openTasks(p,opener){
  byId('tasks-title').textContent='Следващи стъпки · '+p.name;taskStatus('Зареждане от облака…');
  try{byId('tasks-import').hidden=!readTasks(p.id).length}catch(e){taskStatus('Локалният архив не може да се прочете; не е променен.')}
  renderTasks();byId('tasks-dialog').showModal();
- watchProjectTasks(p.id);
+ watchProjectTasks(p.id);loadAiStatuses(p.id);
  const feed=taskFeeds.get(p.id);if(feed)syncTaskFeed(p.id,feed);
 }
 function initTasks(){
@@ -220,7 +245,7 @@ function render(){const found=projects.filter(p=>matches(p,byId('search').value,
 function stats(){const values=[['Всички',projects.length],['Активни',projects.filter(p=>p.status==='active').length],['В разработка',projects.filter(p=>p.status==='development').length],['Други',projects.filter(p=>['prototype','personal'].includes(p.status)).length]];for(const [name,count] of values){const m=el('div',undefined,'metric');m.append(el('strong',count),el('span',name));byId('summary').append(m)}}
 async function init(){try{const response=await fetch('projects.json',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.schema!==1||!Array.isArray(data.projects))throw Error('Invalid schema');projects=data.projects;initDocumentation();initTasks();setupMigration();stats();render();watchAllTasks();byId('search').addEventListener('input',render);byId('filter').addEventListener('change',render)}catch(e){byId('notice').textContent='Регистърът не се зареди. Отвори Markdown регистъра от менюто.'}}
 if(typeof document!=='undefined'){
- import('../my-tools/cloud.js?v=1').then(module=>{
+ import('../my-tools/cloud.js?v=2').then(module=>{
   cloud=module;let started=false;
   cloud.mountAuth(nextUid=>{
    const changed=uid!==nextUid;

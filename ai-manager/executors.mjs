@@ -21,7 +21,15 @@ export function normalizeChoice(body={}){
  return {mode,allowPaid:body.allowPaid===true};
 }
 export function batchExecutor(b){try{return JSON.parse(b.body).executor==='claude'?'claude':'codex'}catch{return 'codex'}}
-export function executorState(events,batches,config,now){
+const SIGNAL_AGE=7*MAX_AGE;
+// A typed limit event of the last Claude run. It is newer than any manual entry
+// or it is ignored. Exact remaining credit is not available, so it stays null.
+function signalState(signal,now){
+ if(signal.overageEnabled===true||signal.creditsRequired)return {state:'unknown',source:'overage'};
+ if(signal.status==='rejected')return Date.parse(signal.resetAt||'')<=+now?{state:'available',source:'reset'}:{state:'exhausted',source:'worker',remaining:0};
+ return +now-Date.parse(signal.at)<=SIGNAL_AGE?{state:'available',source:'worker'}:{state:'unknown',source:'worker'};
+}
+export function executorState(events,batches,config,now,signal=null){
  return Object.fromEntries(providers.map(provider=>{
   const observation=events.filter(e=>e.type==='executor-observation'&&e.provider===provider).at(-1);
   const detected=events.filter(e=>e.type==='executor-quota'&&e.provider===provider||provider==='claude'&&e.type==='claude-quota').at(-1);
@@ -35,26 +43,50 @@ export function executorState(events,batches,config,now){
    state=observation.state;source='manual';remaining=observation.remaining??null;
    if(+now-Date.parse(observation.at)>MAX_AGE||Date.parse(observation.resetAt||'')<=+now||Date.parse(observation.bonusExpiresAt||'')<=+now||lastRun>=Date.parse(observation.at)){state='unknown';remaining=null;}
   }
-  // A rejection stays exhausted until a newer observation, even after the displayed reset.
-  return [provider,{enabled,state,source,remaining,checkedAt:latest?.at??null,resetAt:snapshot?.resetAt??null,bonusExpiresAt:snapshot?.bonusExpiresAt??null,billing:provider==='claude'?'subscription':'api',stale:!!latest&&state==='unknown'}];
+  // A rejection stays exhausted until a newer observation, even after the displayed reset,
+  // unless the provider itself sent the reset time.
+  let resetAt=snapshot?.resetAt??null,checkedAt=latest?.at??null;
+  const sameRejection=signal&&latest===detected&&detected?.issue===signal.issue;
+  if(provider==='claude'&&signal&&(!latest||sameRejection||Date.parse(signal.at)>Date.parse(latest.at))){
+   const s=signalState(signal,now);state=s.state;source=s.source;remaining=s.remaining??null;resetAt=signal.resetAt;checkedAt=signal.at;
+  }
+  return [provider,{enabled,state,source,remaining,checkedAt,resetAt,bonusExpiresAt:snapshot?.bonusExpiresAt??null,billing:provider==='claude'?'subscription':'api',stale:(!!latest||source==='overage')&&state==='unknown'}];
  }));
 }
-export function selectExecutor(choice,executors,{canSubmit=true}={}){
+// Rough size of a package, used only for routing. Not a cost or token measurement.
+export function complexityOf(batch){
+ const b=batch?.body||{},tasks=b.tasks||[],text=tasks.reduce((n,t)=>n+(t.description||'').length+(t.acceptance||'').length,0);
+ const score=tasks.length+(b.paths||[]).length/3+text/1500;
+ return score<4?'simple':score<9?'medium':'complex';
+}
+const SOON=3*60*60*1000,LOW=20;
+const sizeText={simple:'малък',medium:'среден',complex:'голям'};
+export function selectExecutor(choice,executors,{canSubmit=true,complexity='simple',now=null,codexBudget=true}={}){
  if(!canSubmit)return {executor:null,reason:'Изчаква разрешен пилотен слот.'};
  const claude=executors.claude, codex=executors.codex;
  // An available Claude subscription is prioritized over paid API even
  // when the reset time or bonus expiration is missing.
  const claudeOK=claude?.enabled&&claude.state==='available';
- const codexOK=choice.allowPaid&&codex?.enabled&&codex.state!=='exhausted'&&!codex.stale;
+ const codexOK=codexBudget&&choice.allowPaid&&codex?.enabled&&codex.state!=='exhausted'&&!codex.stale;
+ const untilReset=now&&claude?.resetAt?Date.parse(claude.resetAt)-+now:null,resetSoon=untilReset!==null&&untilReset>0&&untilReset<=SOON;
+ // Waiting a short time for included credit is cheaper than a paid API attempt.
+ if(choice.mode==='auto'&&claude?.enabled&&claude.state==='exhausted'&&resetSoon)return {executor:null,reason:'Claude се възстановява до 3 часа; изчаква се вместо платен API опит.'};
+ // Little known credit, a large package and no close reset: use the approved API.
+ if(choice.mode==='auto'&&claudeOK&&codexOK&&complexity==='complex'&&claude.remaining!==null&&claude.remaining<LOW&&!resetSoon)return {executor:'codex',reason:'Пакетът е '+sizeText[complexity]+', а Claude има под '+LOW+'% (ръчно въведени). Разрешен платен Codex API до $1.80.'};
  if(choice.mode!=='codex'&&claudeOK)return {executor:'claude',reason:claude.bonusExpiresAt?'Наличен абонамент Claude (въведен срок на бонуса).':'Наличен абонамент Claude.'};
  if(choice.mode!=='claude'&&codexOK)return {executor:'codex',reason:'Изрично разрешен отделно платен Codex API; Claude не е избран или не е наличен.'};
- return {executor:null,reason:choice.mode==='codex'?'Codex API е изчерпан или не е разрешен.':'Няма потвърден наличен абонамент Claude или разрешен платен изпълнител. Обнови квотата след reset.'};
+ return {executor:null,reason:choice.mode==='codex'?codexBudget?'Codex API е изчерпан или не е разрешен.':'Дневният лимит за API е достигнат.':'Няма потвърден наличен абонамент Claude или разрешен платен изпълнител. Обнови квотата след reset.'};
 }
 export function fallbackEligible(plan,batch){
  return plan?.queueState==='failed'&&plan.choice?.mode==='auto'&&(batch?.executor==='codex'||plan.choice.allowPaid===true)&&!plan.fallback&&!plan.fallbackCancelled&&['claude','codex'].includes(batch?.executor)&&batch.run?.status==='completed'&&batch.run.conclusion==='failure'&&!batch.pr;
 }
 export async function confirmedExecutorQuota(gh,repoPath,batch){
  if(!['claude','codex'].includes(batch?.executor)||batch.run?.status!=='completed'||batch.run.conclusion!=='failure'||batch.pr)return false;
+ if(batch.run.runtime==='cloud-run-job'){
+  if(batch.run.stage!=='quota-exhausted')return false;
+  const refs=await gh(repoPath+'/git/matching-refs/heads/ned-ai/batch-'+batch.number+'-');
+  return Array.isArray(refs)&&!refs.length;
+ }
  const id=batch.run.id;
  if(!Number.isSafeInteger(id)||id<1)return false;
  const result=await gh(repoPath+'/actions/runs/'+id+'/artifacts?per_page=100');
@@ -62,6 +94,6 @@ export async function confirmedExecutorQuota(gh,repoPath,batch){
  const branch='ned-ai/batch-'+batch.number+'-'+id;
  const refs=await gh(repoPath+'/git/matching-refs/heads/'+branch);
  if(!Array.isArray(refs)||refs.length)return false;
- const prs=await gh(repoPath+'/pulls?state=all&head='+encodeURIComponent('nedkoradev:'+branch)+'&base=main&per_page=20');
+ const prs=await gh(repoPath+'/pulls?state=all&head='+encodeURIComponent((gh.project?.owner||'nedkoradev')+':'+branch)+'&base='+(gh.project?.base||'main')+'&per_page=20');
  return Array.isArray(prs)&&prs.length===0;
 }

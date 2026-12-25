@@ -6,7 +6,8 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.route('**/my-tools/cloud.js?v=1',route=>route.fulfill({contentType:'application/javascript',body:mock}));
+  await page.route('**/my-tools/cloud.js?v=*',route=>route.fulfill({contentType:'application/javascript',body:mock+"export async function getManagerToken(){return 'fixture'}\n"}));
+  await page.route('https://ned-ai-manager-579302190437.europe-west1.run.app/**',route=>route.fulfill({status:route.request().method()==='OPTIONS'?204:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization'},contentType:'application/json',body:JSON.stringify({tasks:{global1:{status:'Тестване',pr:7}}})}));
   await page.goto('http://127.0.0.1:8769/my-tools/');
   await page.getByRole('button',{name:'Вход с Google'}).waitFor();
   assert.equal(await page.getByRole('link',{name:/My Projects Hub/}).isVisible(),false);
@@ -31,6 +32,7 @@ const mock="const listeners=new Map();let current=null;const name=(u,p)=>'mock-c
   await assertYellow('NED-IQ');
   await assertEmpty('My Projects Hub');
   await assertEmpty('Family Albums');
+  await card('NED-IQ').getByRole('button',{name:'Следващи стъпки'}).click();await page.getByText('AI Manager: Тестване').waitFor();assert.equal(await page.getByRole('link',{name:'PR #7'}).count(),1);await page.locator('#tasks-close').click();
   const total=await page.locator('.project').count();assert.ok(total>=10);
   await page.locator('#filter').selectOption('development');assert.ok(await page.locator('.project').count()>=1);
   await page.locator('#filter').selectOption('');

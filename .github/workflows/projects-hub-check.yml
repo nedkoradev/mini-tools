@@ -30,7 +30,8 @@ jobs:
           node projects-hub/generate.mjs --check
           node --check projects-hub/app.js
           node --check my-tools/cloud.js
-          node --test projects-hub/test.mjs ai-manager/test.mjs
+          node --test projects-hub/test.mjs ai-manager/test.mjs ai-manager/worker.test.mjs
+          for script in ai-manager/*.sh; do bash -n "$script"; done
           node --check ai-manager/app.mjs
           node --check ai-manager/server.mjs
       - name: Install browser test dependency

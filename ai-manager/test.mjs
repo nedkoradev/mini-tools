@@ -155,3 +155,46 @@ test('end-to-end mock: real structured plan, durable reservation, one dispatch, 
   assert.equal((await call('/api/status')).data.plans[0].queueState,'candidate');
  }finally{server.close()}
 });
+
+import {normalizeObservation,normalizeChoice,executorState,selectExecutor,fallbackEligible,confirmedExecutorQuota} from './executors.mjs';
+test('executor routing separates subscription and paid API; unknown/reset is not available',()=>{
+ const now=new Date('2026-12-24T08:00:00Z'),config={claudeEnabled:true};
+ const observation={type:'executor-observation',provider:'claude',state:'available',remaining:25,resetAt:'2026-12-24T10:00:00Z',bonusExpiresAt:'2026-12-25T00:00:00Z',at:'2026-12-24T07:00:00Z'};
+ const auto=normalizeChoice({mode:'auto'}),paid=normalizeChoice({mode:'auto',allowPaid:true});
+ assert.throws(()=>normalizeChoice({mode:'codex'}));assert.throws(()=>normalizeObservation({provider:'claude',state:'available',remaining:0}));
+ assert.equal(selectExecutor(auto,executorState([],[],config,now)).executor,null);
+ assert.equal(selectExecutor(paid,executorState([],[],config,now)).executor,'codex');
+ const available=executorState([observation],[],config,now);
+ assert.equal(selectExecutor(paid,available).executor,'claude');
+ assert.equal(selectExecutor(auto,available,{canSubmit:false}).executor,null);
+ assert.equal(selectExecutor(auto,executorState([observation],[],{claudeEnabled:false},now)).executor,null);
+ assert.equal(executorState([observation],[],config,new Date('2026-12-24T11:00:00Z')).claude.state,'unknown');
+ assert.equal(executorState([observation],[{executor:'claude',run:{created_at:'2026-12-24T07:30:00Z'}}],config,now).claude.state,'unknown');
+ const denial={type:'executor-quota',provider:'claude',at:'2026-12-24T07:55:00Z'};
+ assert.equal(executorState([observation,denial],[],config,now).claude.state,'exhausted');
+ assert.equal(selectExecutor(auto,executorState([observation,denial],[],config,now)).executor,null);
+ assert.equal(selectExecutor(paid,executorState([observation,denial],[],config,now)).executor,'codex');
+ const apiDenial={type:'executor-quota',provider:'codex',at:'2026-12-24T07:55:00Z'};
+ assert.equal(selectExecutor(paid,executorState([denial,apiDenial],[],config,now)).executor,null);
+});
+test('fallback requires completed exact quota marker, no patch or PR; never retries ambiguous failure',async()=>{
+ for(const provider of ['claude','codex']){
+  const batch={number:42,executor:provider,run:{id:123,status:'completed',conclusion:'failure'}};
+  const marker={name:'ned-ai-'+provider+'-quota-123',expired:false};
+  const fetcher=async path=>path.includes('/artifacts?')?{total_count:1,artifacts:[marker]}:[];
+  assert.equal(await confirmedExecutorQuota(fetcher,'/repo',batch),true);
+  assert.equal(await confirmedExecutorQuota(async path=>path.includes('/artifacts?')?{total_count:2,artifacts:[marker,{name:'ned-ai-patch-123'}]}:[], '/repo',batch),false);
+  assert.equal(await confirmedExecutorQuota(async path=>path.includes('/artifacts?')?{total_count:1,artifacts:[marker]}:[{ref:'candidate'}], '/repo',batch),false);
+  assert.equal(await confirmedExecutorQuota(fetcher,'/repo',{...batch,run:{...batch.run,conclusion:'cancelled'}}),false);
+  const plan={queueState:'failed',choice:{mode:'auto',allowPaid:true}};
+  assert.equal(fallbackEligible(plan,batch),true);assert.equal(fallbackEligible({...plan,fallback:'previous'},batch),false);assert.equal(fallbackEligible({...plan,choice:{mode:provider,allowPaid:true}},batch),false);
+ }
+});
+test('queue binds fallback UUID to a distinct attempt; unconfirmed write never reuses prior issue',()=>{
+ const attemptId='22345678-1234-1234-1234-123456789abc';
+ const events=[{type:'plan',id,batch:planned},{type:'approve',id,choice:{mode:'auto',allowPaid:true}},{type:'dispatch-intent',id,executor:'claude'},{type:'fallback-intent',id,attemptId,executor:'codex'}];
+ const old={number:42,title:'x · '+id,run:{status:'completed',conclusion:'failure'}};
+ assert.equal(queueOf(events,[old])[0].queueState,'dispatching');
+ const next={number:43,title:'x · '+attemptId,run:{status:'in_progress'}};
+ assert.equal(queueOf(events,[old,next])[0].issue,43);
+});

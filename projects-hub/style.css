@@ -17,3 +17,4 @@ button.primary{background:#145b88;color:white;border-color:#145b88;font-weight:6
 
 .task-number{flex:none;min-width:2.4ch;font-variant-numeric:tabular-nums;font-weight:650}
 .task-check{gap:7px}
+.task-ai{margin:6px 0 0;font-size:.85rem;color:#465a69;overflow-wrap:anywhere}

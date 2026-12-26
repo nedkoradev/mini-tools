@@ -12,7 +12,7 @@ import {PROJECTS,DEFAULT_PROJECT,validateRegistry} from './projects.mjs';
 import {normalizePaths,riskForPaths} from './logic.mjs';
 import {WORKER_MARK,CLAIM_WINDOW,parseWorker,limitSignal} from './worker-protocol.mjs';
 const API='https://api.github.com',PREFIX='[NED-AI] ';
-const MAX_CONTEXT=240000,MAX_COMMENT=60000,MAX_OUTPUT=2000000;
+const MAX_CONTEXT=240000,MAX_MEDIUM_CONTEXT=320000,MAX_COMMENT=60000,MAX_OUTPUT=2000000;
 // Any of these would outrank the subscription token and could be billed separately.
 export const PAID_ENV=['ANTHROPIC_API_KEY','ANTHROPIC_AUTH_TOKEN','ANTHROPIC_BASE_URL','CLAUDE_CODE_USE_BEDROCK','CLAUDE_CODE_USE_VERTEX','CLAUDE_CODE_USE_FOUNDRY'];
 export const SCHEMA={type:'object',additionalProperties:false,required:['status','summary','edits'],properties:{status:{type:'string',enum:['complete','blocked']},summary:{type:'string'},edits:{type:'array',maxItems:100,items:{type:'object',additionalProperties:false,required:['path','old','new'],properties:{path:{type:'string'},old:{type:['string','null']},new:{type:'string'}}}}}};
@@ -68,7 +68,7 @@ export function buildPrompt(project,task,files,instructions){
   +'For an existing file each old string must occur exactly once in its current content; edits apply sequentially. For a new file old must be null and new is the full content. '
   +'No deletions, binary or unapproved files. Never claim that tests were run. Write summary in Bulgarian, at most 600 characters.\n'
   +JSON.stringify({approved_batch:task,files,instructions});
- if(Buffer.byteLength(prompt)>MAX_CONTEXT)throw new Stop('blocked','Контекстът е твърде голям; раздели пакета');
+ if(Buffer.byteLength(prompt)>(task.risk==='medium'?MAX_MEDIUM_CONTEXT:MAX_CONTEXT))throw new Stop('blocked','Контекстът е твърде голям; раздели пакета');
  return prompt;
 }
 export const cliArgs=model=>['-p','--model',model,'--tools','','--setting-sources','','--strict-mcp-config','--mcp-config','{"mcpServers":{}}','--disallowedTools','mcp__*','--safe-mode','--no-session-persistence','--disable-slash-commands','--max-turns','3','--output-format','stream-json','--verbose','--json-schema',JSON.stringify(SCHEMA)];

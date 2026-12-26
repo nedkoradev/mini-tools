@@ -6,7 +6,7 @@ import {PassThrough} from 'node:stream';
 import {PROJECTS,GLOBAL_API_DAILY_USD,validateRegistry,activeProjects} from './projects.mjs';
 import {makeBatch,makeMultiBatch,normalizePaths} from './logic.mjs';
 import {WORKER_MARK,parseWorker,workerRun,limitSignal,resetTime} from './worker-protocol.mjs';
-import {run,runClaude,parseOutput,checkEdits,readTask,cliArgs,makeGithub} from './claude-worker.mjs';
+import {run,runClaude,parseOutput,checkEdits,readTask,cliArgs,makeGithub,buildPrompt} from './claude-worker.mjs';
 import {createServer,quota,apiReserved,hubStatuses,projectConfig} from './server.mjs';
 import {executorState,selectExecutor,complexityOf,confirmedExecutorQuota} from './executors.mjs';
 import {MARK} from './manager.mjs';
@@ -259,4 +259,12 @@ test('medium package needs explicit scoped approval, launches only Claude and ne
   assert.throws(()=>readTask({...issue,body:JSON.stringify({...JSON.parse(issue.body),risk:'low'})},project));
   assert.equal((await call('/api/status')).data.api.reservedToday,0);
  });
+});
+
+test('medium Claude context fits full project instructions and functional sources, still bounded',()=>{
+ const task={risk:'medium',paths:['cabinet-generator.mjs'],tasks:[{description:'Шкаф',acceptance:'Тест'}]};
+ const files={'cabinet-generator.mjs':'x'.repeat(110000)},instructions={'AGENTS.md':'x'.repeat(60000),'PROJECT_CONTEXT.md':'x'.repeat(93000)};
+ assert.ok(Buffer.byteLength(buildPrompt(project,task,files,instructions))>240000);
+ assert.throws(()=>buildPrompt(project,{...task,risk:'low'},files,instructions),/Контекстът/);
+ assert.throws(()=>buildPrompt(project,task,{'cabinet-generator.mjs':'x'.repeat(330000)},instructions),/Контекстът/);
 });

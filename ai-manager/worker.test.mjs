@@ -134,7 +134,10 @@ test('end to end: Hub task, Claude job, durable result, publish, PR, checks and 
   assert.equal((await call('/api/tick',{})).data.action,'daily-report');
   const report=JSON.parse(w.comments.get(262).at(-1).body.slice(MARK.length));
   assert.equal(report.claudeAttempts,1);assert.equal(report.codexAttempts,0);assert.equal(report.workerReserve,0);assert.equal(report.apiDailyLimitUsd,2);
-  assert.notEqual((await call('/api/tick',{})).data.action,'daily-report');
+  const secondDispatch=(await call('/api/tick',{})).data;
+  assert.equal(secondDispatch.action,'dispatched');assert.equal(secondDispatch.executor,'claude');
+  assert.equal(w.issues.length,2);assert.equal(w.launches,2);assert.equal(w.models,1);
+  assert.equal((await call('/api/status')).data.pilot.count,2);
  });
 });
 test('launch refusal is final and visible; no silent retry',async()=>{
@@ -200,11 +203,18 @@ test('routing uses reset, size, paid approval and the daily API limit',()=>{
  assert.equal(complexityOf(makeMultiBatch({id,name:'x',tasks:Array.from({length:10},()=>({description:'d',acceptance:'a'})),paths:'docs/TEST.md',approved:true})),'complex');
 });
 test('attempt limits include Claude; API reservation counts only paid providers',()=>{
- const now=new Date(iso(60)),config={enabled:true,start:'2026-12-26'},batch={number:1,executor:'claude',created_at:iso(),run:{status:'in_progress',created_at:iso()}};
+ const now=new Date(iso(60)),config={enabled:true,claudeEnabled:true,start:'2026-12-26'},batch={number:1,executor:'claude',created_at:iso(),run:{status:'in_progress',created_at:iso()}};
  assert.equal(quota([],config,now,false,[batch]).reason,'Има активен пакет.');
  const done={...batch,run:{...batch.run,status:'completed'}};
  const q=quota([{display_title:'NED-AI-APPROVED #1',status:'completed',created_at:iso()}],config,now,false,[done]);
- assert.equal(q.count,1);assert.equal(q.reserve,0);assert.equal(q.canSubmit,false);
+ assert.equal(q.count,1);assert.equal(q.reserve,0);assert.equal(q.canSubmit,true);
+ assert.deepEqual(q.dailyEligible,{claude:true,codex:false});assert.equal(q.claudeToday,1);
+ assert.equal(quota([],config,now,true,[done]).canSubmit,false);
+ const five=Array.from({length:5},(_,i)=>({...done,number:i+1}));
+ const full=quota([],config,now,false,five);assert.equal(full.canSubmit,false);assert.equal(full.count,5);
+ assert.equal(full.reason,'Квотата от опити за пилота е изчерпана.');
+ assert.equal(quota([],config,new Date(iso(1440)),false,[done]).dailyEligible.codex,true);
+ assert.equal(quota([],{...config,claudeEnabled:false},now,false,[done]).canSubmit,false);
  assert.equal(apiReserved([{type:'reserve',at:iso()}],[done,{executor:'codex',run:{created_at:iso()}}],project.budget,now),1.85);
 });
 test('second project works by configuration only and shares the single active slot',async()=>{

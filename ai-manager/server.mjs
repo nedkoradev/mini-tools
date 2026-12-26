@@ -16,8 +16,11 @@ export function quota(runs,config,now=new Date(),incomplete=false,batches=[]){
  const attempts=new Map(runs.filter(r=>r.display_title?.startsWith(PREFIX)).map(r=>[Number(r.display_title.slice(PREFIX.length)),{...r,executor:'codex'}]));
  for(const b of batches)if(b.executor==='claude')attempts.set(b.number,{created_at:b.created_at,status:b.run?.status??'queued',executor:'claude'});
  const qualified=[...attempts.values()],inWindow=qualified.filter(r=>inPilot(new Date(r.created_at),config.start,budget.pilotDays)),count=inWindow.length;
- const reason=!config.enabled?'Подаването не е разрешено от сървъра.':!active?'Извън одобрения 7-дневен прозорец.':incomplete?'Историята на опитите е непълна.':qualified.some(r=>r.status!=='completed')?'Има активен пакет.':count>=budget.attemptsPerPilot?'Квотата от опити за пилота е изчерпана.':inWindow.filter(r=>sofiaDay(new Date(r.created_at))===today).length>=budget.attemptsPerDay?'Вече има опит за днес.':'';
- return {active,count,reserve:Number((inWindow.filter(r=>r.executor!=='claude').length*budget.codexReserveUsd).toFixed(2)),canSubmit:!reason,reason};
+ const daily=inWindow.filter(r=>sofiaDay(new Date(r.created_at))===today),claudeToday=daily.filter(r=>r.executor==='claude').length;
+ // Paid Codex keeps the existing one-attempt rule (its workflow checks all runs).
+ const dailyEligible={claude:!!config.claudeEnabled&&claudeToday<budget.claudeAttemptsPerDay,codex:daily.length<budget.attemptsPerDay};
+ const reason=!config.enabled?'Подаването не е разрешено от сървъра.':!active?'Извън одобрения 7-дневен прозорец.':incomplete?'Историята на опитите е непълна.':qualified.some(r=>r.status!=='completed')?'Има активен пакет.':count>=budget.attemptsPerPilot?'Квотата от опити за пилота е изчерпана.':!dailyEligible.claude&&!dailyEligible.codex?'Дневният лимит за опити е достигнат.':'';
+ return {active,count,dailyEligible,claudeToday,claudeDailyLimit:budget.claudeAttemptsPerDay,reserve:Number((inWindow.filter(r=>r.executor!=='claude').length*budget.codexReserveUsd).toFixed(2)),canSubmit:!reason,reason};
 }
 // Conservative daily reservation for paid APIs only. Subscription use is not money here.
 export function apiReserved(events,batches,budget,now){
@@ -61,7 +64,7 @@ async function collect(gh,config,fetcher,now){
  const all=[...new Map([...issues,...open].map(i=>[i.number,i])).values()];
  const tasks=all.filter(x=>!x.pull_request&&x.user?.login===OWNER&&x.title?.startsWith('[NED-AI] '));
  // The worker reports through task comments. Old closed tasks are not re-read.
- const claudeTasks=tasks.filter(x=>batchExecutor(x)==='claude').sort((a,b)=>b.number-a.number).filter((x,i)=>i<3||x.state==='open').slice(0,10);
+ const claudeTasks=tasks.filter(x=>batchExecutor(x)==='claude').sort((a,b)=>b.number-a.number).filter((x,i)=>i<project.budget.attemptsPerPilot||x.state==='open').slice(0,10);
  const workers=new Map(await Promise.all(claudeTasks.map(async x=>[x.number,parseWorker(await gh(repoPath+'/issues/'+x.number+'/comments?per_page=100'),OWNER)])));
  const batches=tasks.map(x=>{
   const published=runs.find(r=>r.display_title===PUBLISH+x.number),worker=workers.get(x.number);
@@ -128,7 +131,7 @@ async function dispatch(gh,config,status,batch,executor,fetcher){
  }
  return result;
 }
-const routing=(status,batch,now)=>({complexity:complexityOf(batch),now,codexBudget:status.api.reservedToday+status.codexReserve<=status.api.dailyLimit});
+const routing=(status,batch,now)=>({complexity:complexityOf(batch),now,claudeSlot:status.pilot.dailyEligible.claude,codexSlot:status.pilot.dailyEligible.codex,codexBudget:status.api.reservedToday+status.codexReserve<=status.api.dailyLimit});
 async function readJson(req){
  if(!String(req.headers['content-type']||'').startsWith('application/json'))throw new Fault(415,'Очаква се JSON.');
  const chunks=[];let size=0;for await(const c of req){size+=c.length;if(size>20000)throw new Fault(413,'Твърде голяма заявка.');chunks.push(c)}
@@ -137,6 +140,7 @@ async function readJson(req){
 async function submit(gh,status,batch,executor='codex'){
  const existing=status.batches.find(x=>x.title.endsWith(' · '+batch.id));if(existing)return {number:existing.number,existing:true};
  if(!status.pilot.canSubmit)throw new Fault(409,status.pilot.reason);
+ if(status.pilot.dailyEligible[executor]!==true)throw new Fault(409,'Дневният лимит на избрания изпълнител е достигнат.');
  const title='[NED-AI] '+batch.name+' · '+batch.id;
  const issue=await gh(pathOf(gh)+'/issues',{method:'POST',body:JSON.stringify({title,body:JSON.stringify({...batch.body,...(executor==='claude'?{executor:'claude',repository:gh.project.repo}:{})})})});
  if(!Number.isInteger(issue.number))throw new Fault(502,'Няма потвърден номер на задание.');return {number:issue.number};
@@ -198,6 +202,7 @@ async function tick(gh,status,config,now,fetcher){
  if(retry){
   if(!status.pilot.canSubmit)return {action:'waiting',reason:status.pilot.reason};
   const previous=selectBatch(status,retry.issue);
+  if(sofiaDay(new Date(previous.created_at))===status.day)return {action:'waiting',reason:'Автоматична смяна на изпълнителя е разрешена най-рано на следващия ден.'};
   const choice=selectExecutor({mode:previous.executor==='claude'?'codex':'claude',allowPaid:retry.choice.allowPaid===true},status.executors,routing(status,retry.batch,now));
   if(!choice.executor)return {action:'waiting',reason:choice.reason};
   if(!await confirmedExecutorQuota(gh,repoPath,previous))return {action:'waiting',reason:'Липсва потвърждение, че няма кандидат от предишния опит.'};

@@ -166,6 +166,9 @@ test('executor routing separates subscription and paid API; unknown/reset is not
  assert.equal(selectExecutor(paid,executorState([],[],config,now)).executor,'codex');
  const available=executorState([observation],[],config,now);
  assert.equal(selectExecutor(paid,available).executor,'claude');
+ assert.equal(selectExecutor(paid,available,{codexSlot:false}).executor,'claude');
+ assert.equal(selectExecutor({mode:'codex',allowPaid:true},available,{codexSlot:false}).executor,null);
+ assert.equal(selectExecutor(auto,available,{claudeSlot:false}).executor,null);
  assert.equal(selectExecutor(auto,available,{canSubmit:false}).executor,null);
  assert.equal(selectExecutor(auto,executorState([observation],[],{claudeEnabled:false},now)).executor,null);
  assert.equal(executorState([observation],[],config,new Date('2026-12-24T11:00:00Z')).claude.state,'unknown');

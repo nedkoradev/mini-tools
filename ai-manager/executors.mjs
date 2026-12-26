@@ -61,13 +61,13 @@ export function complexityOf(batch){
 }
 const SOON=3*60*60*1000,LOW=20;
 const sizeText={simple:'малък',medium:'среден',complex:'голям'};
-export function selectExecutor(choice,executors,{canSubmit=true,complexity='simple',now=null,codexBudget=true}={}){
+export function selectExecutor(choice,executors,{canSubmit=true,complexity='simple',now=null,codexBudget=true,claudeSlot=true,codexSlot=true}={}){
  if(!canSubmit)return {executor:null,reason:'Изчаква разрешен пилотен слот.'};
  const claude=executors.claude, codex=executors.codex;
  // An available Claude subscription is prioritized over paid API even
  // when the reset time or bonus expiration is missing.
- const claudeOK=claude?.enabled&&claude.state==='available';
- const codexOK=codexBudget&&choice.allowPaid&&codex?.enabled&&codex.state!=='exhausted'&&!codex.stale;
+ const claudeOK=claudeSlot&&claude?.enabled&&claude.state==='available';
+ const codexOK=codexSlot&&codexBudget&&choice.allowPaid&&codex?.enabled&&codex.state!=='exhausted'&&!codex.stale;
  const untilReset=now&&claude?.resetAt?Date.parse(claude.resetAt)-+now:null,resetSoon=untilReset!==null&&untilReset>0&&untilReset<=SOON;
  // Waiting a short time for included credit is cheaper than a paid API attempt.
  if(choice.mode==='auto'&&claude?.enabled&&claude.state==='exhausted'&&resetSoon)return {executor:null,reason:'Claude се възстановява до 3 часа; изчаква се вместо платен API опит.'};
@@ -75,6 +75,8 @@ export function selectExecutor(choice,executors,{canSubmit=true,complexity='simp
  if(choice.mode==='auto'&&claudeOK&&codexOK&&complexity==='complex'&&claude.remaining!==null&&claude.remaining<LOW&&!resetSoon)return {executor:'codex',reason:'Пакетът е '+sizeText[complexity]+', а Claude има под '+LOW+'% (ръчно въведени). Разрешен платен Codex API до $1.80.'};
  if(choice.mode!=='codex'&&claudeOK)return {executor:'claude',reason:claude.bonusExpiresAt?'Наличен абонамент Claude (въведен срок на бонуса).':'Наличен абонамент Claude.'};
  if(choice.mode!=='claude'&&codexOK)return {executor:'codex',reason:'Изрично разрешен отделно платен Codex API; Claude не е избран или не е наличен.'};
+ if(choice.mode==='codex'&&!codexSlot)return {executor:null,reason:'Дневният слот за платен Codex вече е затворен.'};
+ if(choice.mode==='claude'&&!claudeSlot)return {executor:null,reason:'Дневният слот за Claude не е наличен.'};
  return {executor:null,reason:choice.mode==='codex'?codexBudget?'Codex API е изчерпан или не е разрешен.':'Дневният лимит за API е достигнат.':'Няма потвърден наличен абонамент Claude или разрешен платен изпълнител. Обнови квотата след reset.'};
 }
 export function fallbackEligible(plan,batch){

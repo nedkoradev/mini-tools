@@ -128,6 +128,93 @@
       }
     },
     {
+      "id": "ned-ai-manager",
+      "name": "NED AI Manager — Paperclip",
+      "status": "active",
+      "version": "Пилот",
+      "repo": null,
+      "path": "",
+      "url": null,
+      "goal": "Координиране на разработката и проверките по софтуерни проекти.",
+      "architecture": "Paperclip и изпълнители за софтуерни задачи.",
+      "done": [
+        "Локален пилот с възлагане и преглед на задачи (по потвърждение от собственика)."
+      ],
+      "next": [
+        "Довърши интеграцията, проверките и отчетността."
+      ],
+      "source": null,
+      "notes": "Отделен проект; личните задачи се водят само в защитения списък. Версията на системата не е независимо проверена.",
+      "checked": "2026-12-26",
+      "commit": null,
+      "commitDate": null,
+      "architectureFlow": "Потребител → координатор → изпълнител → проверка и отчет.",
+      "architectureRoles": [
+        {
+          "name": "Paperclip",
+          "description": "Организация на задачите и преглед на резултатите."
+        },
+        {
+          "name": "Изпълнители",
+          "description": "Разработка и проверки според зададените правила."
+        }
+      ],
+      "documentation": {
+        "checked": "2026-12-26",
+        "private": true,
+        "entries": [
+          {
+            "name": "AGENTS.md",
+            "status": "unknown"
+          },
+          {
+            "name": "PROJECT_CONTEXT.md",
+            "status": "unknown"
+          },
+          {
+            "name": "README.md",
+            "status": "unknown"
+          },
+          {
+            "name": "ARCHITECTURE.md",
+            "status": "unknown"
+          },
+          {
+            "name": "UI-DESIGN-SYSTEM.md",
+            "status": "unknown"
+          },
+          {
+            "name": "UX-SPECIFICATION.md",
+            "status": "unknown"
+          },
+          {
+            "name": "UI-COMPONENTS.md",
+            "status": "unknown"
+          },
+          {
+            "name": "CHANGELOG.md",
+            "status": "unknown"
+          },
+          {
+            "name": "TESTING.md",
+            "status": "unknown"
+          },
+          {
+            "name": "DEPLOYMENT.md",
+            "status": "unknown"
+          },
+          {
+            "name": "SECURITY-PRIVACY.md",
+            "status": "unknown"
+          },
+          {
+            "name": "DATA-MODEL.md",
+            "status": "unknown"
+          }
+        ]
+      }
+    },
+    {
       "id": "nediq",
       "name": "NED-IQ",
       "status": "active",

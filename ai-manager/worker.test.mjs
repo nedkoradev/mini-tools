@@ -6,7 +6,7 @@ import {PassThrough} from 'node:stream';
 import {PROJECTS,GLOBAL_API_DAILY_USD,validateRegistry,activeProjects} from './projects.mjs';
 import {makeBatch,makeMultiBatch,normalizePaths} from './logic.mjs';
 import {WORKER_MARK,parseWorker,workerRun,limitSignal,resetTime} from './worker-protocol.mjs';
-import {run,runClaude,parseOutput,checkEdits,readTask,cliArgs,makeGithub} from './claude-worker.mjs';
+import {run,runClaude,parseOutput,checkEdits,readTask,cliArgs,makeGithub,buildPrompt} from './claude-worker.mjs';
 import {createServer,quota,apiReserved,hubStatuses,projectConfig} from './server.mjs';
 import {executorState,selectExecutor,complexityOf,confirmedExecutorQuota} from './executors.mjs';
 import {MARK} from './manager.mjs';
@@ -116,6 +116,7 @@ test('end to end: Hub task, Claude job, durable result, publish, PR, checks and 
   // Duplicate and parallel work are refused.
   assert.equal((await call('/api/batches',pack())).data.existing,true);
   assert.equal((await call('/api/batches',pack(other))).code,409);
+  const paidWaiting=await call('/api/batches',{...pack('32345678-1234-1234-1234-123456789abc',{mode:'codex',allowPaid:true}),hubTask:'task-paid'});assert.equal(paidWaiting.data.next.action,'waiting');
   const second=await call('/api/batches',{...pack(other),hubTask:'task-2'});assert.equal(second.code,201);assert.equal(second.data.next.action,'waiting');assert.equal(w.issues.length,1);assert.equal(w.launches,1);
   let prompt;const done=await w.worker(async args=>{prompt=args.prompt;assert.equal(args.minutes,5);return success(good)});
   assert.equal(done.status,'complete');assert.match(prompt,/само една дума/);assert.deepEqual(w.labels,[[300,'ned-ai-publish']]);
@@ -239,4 +240,31 @@ test('hub status is planned without a linked package and is never "done" without
  const plan={hubTask:'t',queueState:'merged',issue:1};
  assert.equal(hubStatuses([plan],[{number:1,pr:{merged:true,deployed:false}}]).t.status,'Тестване');
  assert.equal(hubStatuses([plan],[{number:1,pr:{merged:true,deployed:true}}]).t.status,'Публикувана');
+});
+
+test('medium package needs explicit scoped approval, launches only Claude and never permits paid routing',async()=>{
+ const w=world();available(w);w.now+=1000;
+ const batch={...makeBatch({id,name:'Шкаф',description:'Добави шаблон',acceptance:'Тест',paths:'cabinet-generator.mjs',approved:true,policy:project.policy}),choice:{mode:'claude',allowPaid:false}};
+ assert.equal(batch.body.risk,'medium');
+ await withServer(w,async call=>{
+  assert.equal((await call('/api/batches',batch)).code,409);
+  assert.equal((await call('/api/batches',{...batch,mediumApproved:true,choice:{mode:'codex',allowPaid:true}})).code,409);
+  assert.equal((await call('/api/batches',{...batch,mediumApproved:true,choice:{mode:'auto',allowPaid:true}})).code,409);
+  assert.equal(w.issues.length,0);
+  const result=await call('/api/batches',{...batch,mediumApproved:true});
+  assert.equal(result.code,201,JSON.stringify(result));assert.equal(result.data.next.executor,'claude');
+  assert.equal(w.launches,1);assert.equal(w.issues.length,1);
+  assert.equal((await call('/api/status')).data.plans[0].mediumApproved,true);
+  const issue=w.issues[0];assert.equal(readTask(issue,project).risk,'medium');
+  assert.throws(()=>readTask({...issue,body:JSON.stringify({...JSON.parse(issue.body),risk:'low'})},project));
+  assert.equal((await call('/api/status')).data.api.reservedToday,0);
+ });
+});
+
+test('medium Claude context fits full project instructions and functional sources, still bounded',()=>{
+ const task={risk:'medium',paths:['cabinet-generator.mjs'],tasks:[{description:'Шкаф',acceptance:'Тест'}]};
+ const files={'cabinet-generator.mjs':'x'.repeat(110000)},instructions={'AGENTS.md':'x'.repeat(60000),'PROJECT_CONTEXT.md':'x'.repeat(93000)};
+ assert.ok(Buffer.byteLength(buildPrompt(project,task,files,instructions))>240000);
+ assert.throws(()=>buildPrompt(project,{...task,risk:'low'},files,instructions),/Контекстът/);
+ assert.throws(()=>buildPrompt(project,task,{'cabinet-generator.mjs':'x'.repeat(330000)},instructions),/Контекстът/);
 });

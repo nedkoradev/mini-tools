@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {endpointOrigin,makeBatch,normalizePaths,runLabel} from './logic.mjs';
+import {endpointOrigin,makeBatch,normalizePaths,runLabel,NEDIQ_POLICY,NEDIQ_MEDIUM_PATHS,riskForPaths} from './logic.mjs';
 import {createServer,quota,verifyOwner,sofiaDay} from './server.mjs';
 const id='12345678-1234-1234-1234-123456789abc';
 const request={id,name:'test',description:'D',acceptance:'A',paths:'docs/TEST.md',approved:true};
@@ -72,7 +72,7 @@ test('enabled dispatch creates exactly one structured owner-approved issue in mo
 });
 
 import {makeMultiBatch} from './logic.mjs';
-import {journalBody,MARK,readJournal,plannerBudget,queueOf,validatePlan,modelCall,inspectCandidate,verifyChecks,verifyScheduler} from './manager.mjs';
+import {journalBody,MARK,readJournal,plannerBudget,queueOf,validatePlan,modelCall,inspectCandidate,verifyChecks,verifyScheduler,buildPlannerContext,project} from './manager.mjs';
 import {generateKeyPairSync,sign} from 'node:crypto';
 const base='a'.repeat(40),head='b'.repeat(40),date='2026-12-24T08:00:00Z';
 const planned=makeMultiBatch({id,name:'Две промени',tasks:[{description:'Една',acceptance:'Видима'},{description:'Две',acceptance:'Проверена'}],paths:'docs/TEST.md',approved:true});
@@ -122,7 +122,7 @@ test('end-to-end mock: real structured plan, durable reservation, one dispatch, 
  const journal=999;
  const modOutput=value=>Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(value)}]}],usage:{input_tokens:1000,output_tokens:100}});
  const fetcher=async(url,o={})=>{
-  if(url.includes('firestore.googleapis.com'))return Response.json({documents:[{fields:{text:{stringValue:'Промени документация'}}}]});
+  if(url.includes('firestore.googleapis.com'))return Response.json({documents:[{name:'projects/my-tools-82534/databases/(default)/documents/users/owner/projects/nediq/tasks/task-1',fields:{text:{stringValue:'Промени документация'}}}]});
   if(url.endsWith('/release.json'))return Response.json({version:'test'});
   if(url.endsWith('/user'))return Response.json({login:'nedkoradev'});
   if(url.endsWith('/issues/999'))return Response.json({...journalBody,user:{login:'nedkoradev'},state:'open'});
@@ -200,4 +200,25 @@ test('queue binds fallback UUID to a distinct attempt; unconfirmed write never r
  assert.equal(queueOf(events,[old])[0].queueState,'dispatching');
  const next={number:43,title:'x · '+attemptId,run:{status:'in_progress'}};
  assert.equal(queueOf(events,[old,next])[0].issue,43);
+});
+
+test('medium risk is derived from exact paths, not a model claim or a general exception',()=>{
+ const p={...request,policy:NEDIQ_POLICY};
+ for(const path of NEDIQ_MEDIUM_PATHS){assert.equal(riskForPaths(path,NEDIQ_POLICY),'medium');assert.throws(()=>normalizePaths(path,NEDIQ_POLICY,'low'));assert.equal(makeBatch({...p,paths:path}).body.risk,'medium');}
+ for(const path of ['src/auth.mjs','cloud.js','firebase.mjs','storage.mjs','geometry-unsafe.mjs','cost-other.mjs','release-candidate/public-access.mjs','release-candidate/service.mjs','release-candidate/usage-limits.mjs','project-store.mjs','tools/geometry.mjs','package.json','.github/workflows/test.yml'])assert.throws(()=>normalizePaths(path,NEDIQ_POLICY,'medium'));
+ assert.throws(()=>makeBatch({...p,paths:'geometry.mjs',risk:'low'}));
+ assert.throws(()=>makeBatch({...p,paths:'docs/TEST.md',risk:'medium'}));
+ const output={kind:'plan',reply:'x',name:'test',tasks:[{description:'x',acceptance:'y'}],paths:['cabinet-generator.mjs']};
+ assert.equal(validatePlan(output,id,new Set(output.paths),NEDIQ_POLICY).batch.body.risk,'medium');
+ assert.throws(()=>validatePlan({...output,paths:['geometry-unsafe.mjs']},id,new Set(['geometry-unsafe.mjs']),NEDIQ_POLICY));
+});
+test('planner preserves later tasks and has full selected task, never silent truncation',()=>{
+ const backlog=Array.from({length:6},(_,i)=>({id:'task-'+(i+1),text:'задача '+(i+1)+' '+('текст '.repeat(350))}));
+ const paths=['cabinet-generator.mjs','rendering.mjs','docs/A.md'];
+ const c=buildPlannerContext({project,message:'Развитие',backlog,hubTask:'task-6',history:[],feedback:[],paths});
+ assert.deepEqual(c.backlog.map(x=>x.id),backlog.map(x=>x.id));
+ assert.equal(c.backlog[5].text,backlog[5].text);assert.equal(c.backlog[5].truncated,false);assert.ok(c.backlog.some(x=>x.truncated));
+ assert.ok(c.mediumFiles.includes('cabinet-generator.mjs'));
+ assert.ok(Buffer.byteLength(JSON.stringify(c))<=18000);
+ assert.throws(()=>buildPlannerContext({project,message:'x',backlog,hubTask:'missing',history:[],feedback:[],paths}));
 });

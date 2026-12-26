@@ -2,7 +2,7 @@
 // This repository is public: no secret values, only environment variable names.
 // An entry grants nothing by itself. Cloud and GitHub rights are given separately
 // to the project's own credentials, and only after explicit owner approval.
-import {LOW_RISK_POLICY} from './logic.mjs';
+import {NEDIQ_POLICY} from './logic.mjs';
 export const DEFAULT_PROJECT='nediq';
 // Shared by ALL projects: one owner, one daily limit for paid AI APIs.
 export const GLOBAL_API_DAILY_USD=2;
@@ -20,8 +20,8 @@ export const PROJECTS=Object.freeze({
    claude:{runtime:'cloud-run-job',billing:'subscription',cloudProject:'kitchen-designer-9d437',region:'europe-west1',job:'ned-ai-claude-worker',model:'sonnet'}
   },
   instructions:['AGENTS.md','PROJECT_CONTEXT.md'],
-  plannerRules:'Използвай само посочени реални файлове или нов .md в docs/. Не пипай auth, storage, геометрия, цени, инфраструктура, зависимости, CI, клиентски данни или секрети. За такива цели върни kind=blocked и предложи етапи за човешки преглед. За runtime промени включи release-candidate/release.mjs и необходимите разрешени release metadata; не измисляй файлове.',
-  policy:LOW_RISK_POLICY,
+  plannerRules:'Използвай само посочени реални файлове или нов .md в docs/. Правилата са по конкретни файлове: low е обичайният ограничен обхват; mediumFiles са изрично разрешени функционални файлове за среден риск (само Claude, отделно одобрение и PR проверки, без auto merge). Не пипай auth, storage, инфраструктура, зависимости, CI, клиентски данни или секрети. За висок риск или файл извън позволения обхват предложи човешки преглед. Изпълнявай разрешената част: не блокирай цялата цел заради друга забранена задача в backlog или историята. Задачи за самия AI Manager не са задачи за разработка на NED-IQ. Използвай избраната hubTask като водеща; ако няма такава, избери изпълним конкретен пакет. Не превръщай реална разработка в документация само за да избегнеш medium. За runtime промени включи release-candidate/release.mjs и необходимите разрешени release metadata; не измисляй файлове.',
+  policy:NEDIQ_POLICY,
   budget:{pilotDays:7,attemptsPerDay:1,claudeAttemptsPerDay:5,attemptsPerPilot:5,apiDailyUsd:2,codexReserveUsd:1.8,plannerReserveUsd:.05,plannerPerDay:2,maxMinutes:20,defaultMinutes:10},
   tests:{workflow:'pr-checks.yml'},
   // The worker workflow in the target repository validates and publishes a branch.

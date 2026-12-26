@@ -22,7 +22,7 @@ export const PROJECTS=Object.freeze({
   instructions:['AGENTS.md','PROJECT_CONTEXT.md'],
   plannerRules:'Използвай само посочени реални файлове или нов .md в docs/. Не пипай auth, storage, геометрия, цени, инфраструктура, зависимости, CI, клиентски данни или секрети. За такива цели върни kind=blocked и предложи етапи за човешки преглед. За runtime промени включи release-candidate/release.mjs и необходимите разрешени release metadata; не измисляй файлове.',
   policy:LOW_RISK_POLICY,
-  budget:{pilotDays:7,attemptsPerDay:1,attemptsPerPilot:5,apiDailyUsd:2,codexReserveUsd:1.8,plannerReserveUsd:.05,plannerPerDay:2,maxMinutes:20,defaultMinutes:10},
+  budget:{pilotDays:7,attemptsPerDay:1,claudeAttemptsPerDay:5,attemptsPerPilot:5,apiDailyUsd:2,codexReserveUsd:1.8,plannerReserveUsd:.05,plannerPerDay:2,maxMinutes:20,defaultMinutes:10},
   tests:{workflow:'pr-checks.yml'},
   // The worker workflow in the target repository validates and publishes a branch.
   publish:{workflow:'ned-ai-worker.yml',label:'ned-ai-publish',autoMerge:false}
@@ -38,7 +38,8 @@ export function validateRegistry(registry=PROJECTS){
   if(!filled(p.hub)||!filled(p.journalTitle)||!Array.isArray(p.instructions)||!p.instructions.every(filled))fail('инструкции или журнал');
   for(const key of ['token','journal','start','submit','review','merge','claude'])if(!/^[A-Z][A-Z0-9_]*$/.test(p.env?.[key]||''))fail('env.'+key);
   const b=p.budget||{};
-  for(const key of ['pilotDays','attemptsPerDay','attemptsPerPilot','apiDailyUsd','codexReserveUsd','plannerReserveUsd','plannerPerDay','maxMinutes','defaultMinutes'])if(!Number.isFinite(b[key])||b[key]<=0)fail('budget.'+key);
+  for(const key of ['pilotDays','attemptsPerDay','claudeAttemptsPerDay','attemptsPerPilot','apiDailyUsd','codexReserveUsd','plannerReserveUsd','plannerPerDay','maxMinutes','defaultMinutes'])if(!Number.isFinite(b[key])||b[key]<=0)fail('budget.'+key);
+  if(!Number.isSafeInteger(b.claudeAttemptsPerDay)||b.claudeAttemptsPerDay>b.attemptsPerPilot)fail('budget.claudeAttemptsPerDay');
   if(b.apiDailyUsd>GLOBAL_API_DAILY_USD||b.maxMinutes>20||b.defaultMinutes>b.maxMinutes)fail('лимит над общия');
   const c=p.executors?.claude;
   if(c&&(c.runtime!=='cloud-run-job'||c.billing!=='subscription'||![c.cloudProject,c.region,c.job].every(v=>/^[a-z][a-z0-9-]{1,62}$/.test(v||''))||!filled(c.model)))fail('executors.claude');

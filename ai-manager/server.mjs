@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {normalizeObservation,normalizeChoice,batchExecutor,executorState,selectExecutor,complexityOf,fallbackEligible,confirmedExecutorQuota} from './executors.mjs';
 import {PROJECTS,DEFAULT_PROJECT,GLOBAL_API_DAILY_USD,activeProjects} from './projects.mjs';
 import {parseWorker,workerRun,latestSignal} from './worker-protocol.mjs';
-import {makeMultiBatch} from './logic.mjs';
+import {makeMultiBatch,riskForPaths} from './logic.mjs';
 import {Fault,sofiaDay,inPilot,pathOf,uuid,readJournal,append,plannerBudget,queueOf,planWithAI,inspectCandidate,findPR,openCandidatePR,reviewCandidate,verifyChecks,verifyScheduler,branchName} from './manager.mjs';
 export {sofiaDay};
 const ORIGIN='https://nedkoradev.github.io', API='https://api.github.com', PREFIX='NED-AI-APPROVED #', PUBLISH='NED-AI-PUBLISH #';
@@ -40,8 +40,18 @@ export async function verifyOwner(auth,fetcher=fetch,hub='nediq'){
 }
 async function backlogFor(auth,uid,fetcher,hub){
  const url='https://firestore.googleapis.com/v1/projects/my-tools-82534/databases/(default)/documents/users/'+encodeURIComponent(uid)+'/projects/'+hub+'/tasks?pageSize=100';
- const r=await boundedFetch(url,{headers:{Authorization:auth}},fetcher);if(!r.ok)throw new Fault(503,'Списъкът в Projects Hub не е достъпен.');
- const d=await r.json();return (d.documents||[]).filter(x=>!x.fields?.done?.booleanValue&&!x.fields?.deleted?.booleanValue).map(x=>x.fields?.text?.stringValue||'').join('\n---\n').slice(0,4500);
+ const tasks=[];let pageToken=null;
+ for(let page=0;page<5;page++){
+  const r=await boundedFetch(url+(pageToken?'&pageToken='+encodeURIComponent(pageToken):''),{headers:{Authorization:auth}},fetcher);if(!r.ok)throw new Fault(503,'Списъкът в Projects Hub не е достъпен.');
+  const d=await r.json();for(const x of d.documents||[]){
+   if(x.fields?.done?.booleanValue||x.fields?.deleted?.booleanValue)continue;
+   const id=x.name?.split('/').at(-1),text=x.fields?.text?.stringValue;
+   if(!safeId(id)||typeof text!=='string')throw new Fault(503,'Невалидна задача в Projects Hub.');
+   tasks.push({id,text});
+  }
+  pageToken=d.nextPageToken;if(!pageToken)return tasks;
+ }
+ throw new Fault(413,'Твърде много задачи в Projects Hub. Няма AI заявка.');
 }
 function makeGithub(token,fetcher,project){return Object.assign(async (path,options={})=>{
  if(!token)throw new Fault(503,'Няма настроена сървърна GitHub връзка.');
@@ -88,7 +98,7 @@ async function collect(gh,config,fetcher,now){
  if(api.reservedToday+project.budget.plannerReserveUsd>api.dailyLimit)budget.canPlan=false;
  if(plans.some(p=>p.queueState==='running'&&!batches.find(b=>b.number===p.issue)?.run)){p.canSubmit=false;p.reason='Има възложен пакет без потвърден run.';}
  if(plans.some(p=>p.queueState==='dispatching')||events.some(e=>e.type==='manual-dispatch-intent'&&!batches.some(b=>b.title.endsWith(' · '+e.id)))){p.canSubmit=false;p.reason='Има непотвърдено възлагане. Не се повтаря автоматично.';}
- return {pilot:p,batches,release:release?{version:typeof release.version==='string'?release.version:null}:null,executors,api,hub:hubStatuses(plans,batches),capabilities:{executorRouting:true,claudeWorker:!!config.claudeEnabled,planner:!!config.plannerKey&&!!config.journal,review:config.reviewEnabled&&!!config.journal,merge:config.mergeEnabled&&config.reviewEnabled&&!!config.journal,scheduler:!!config.schedulerEmail&&!!config.schedulerAudience,project:project.name,executor:'Auto / Codex / Claude',projectId:project.id},events,plans,budget,codexReserve:project.budget.codexReserveUsd,day:sofiaDay(now)};
+ return {pilot:p,batches,release:release?{version:typeof release.version==='string'?release.version:null}:null,executors,api,hub:hubStatuses(plans,batches),capabilities:{executorRouting:true,mediumScope:true,claudeWorker:!!config.claudeEnabled,planner:!!config.plannerKey&&!!config.journal,review:config.reviewEnabled&&!!config.journal,merge:config.mergeEnabled&&config.reviewEnabled&&!!config.journal,scheduler:!!config.schedulerEmail&&!!config.schedulerAudience,project:project.name,executor:'Auto / Codex / Claude',projectId:project.id},events,plans,budget,codexReserve:project.budget.codexReserveUsd,day:sofiaDay(now)};
 }
 // Status of linked Projects Hub tasks. Derived from evidence, never stored or guessed.
 export function hubStatuses(plans,batches){
@@ -131,13 +141,15 @@ async function dispatch(gh,config,status,batch,executor,fetcher){
  }
  return result;
 }
-const routing=(status,batch,now)=>({complexity:complexityOf(batch),now,claudeSlot:status.pilot.dailyEligible.claude,codexSlot:status.pilot.dailyEligible.codex,codexBudget:status.api.reservedToday+status.codexReserve<=status.api.dailyLimit});
+const routing=(status,batch,now)=>({complexity:complexityOf(batch),now,claudeSlot:status.pilot.dailyEligible.claude,codexSlot:batch.body.risk!=='medium'&&status.pilot.dailyEligible.codex,codexBudget:status.api.reservedToday+status.codexReserve<=status.api.dailyLimit});
 async function readJson(req){
  if(!String(req.headers['content-type']||'').startsWith('application/json'))throw new Fault(415,'Очаква се JSON.');
  const chunks=[];let size=0;for await(const c of req){size+=c.length;if(size>20000)throw new Fault(413,'Твърде голяма заявка.');chunks.push(c)}
  try{return JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{throw new Fault(400,'Невалидна заявка.')}
 }
 async function submit(gh,status,batch,executor='codex'){
+ if(riskForPaths(batch.body.paths.join('\n'),gh.project.policy)!==batch.body.risk)throw new Fault(409,'Рискът не съответства на текущия файлов обхват.');
+ if(batch.body.risk==='medium'&&executor!=='claude')throw new Fault(409,'Среден риск: разрешен е само Claude.');
  const existing=status.batches.find(x=>x.title.endsWith(' · '+batch.id));if(existing)return {number:existing.number,existing:true};
  if(!status.pilot.canSubmit)throw new Fault(409,status.pilot.reason);
  if(status.pilot.dailyEligible[executor]!==true)throw new Fault(409,'Дневният лимит на избрания изпълнител е достигнат.');
@@ -182,7 +194,7 @@ async function tick(gh,status,config,now,fetcher){
   const pr=await findPR(gh,b);
   if(!pr){const created=await openCandidatePR(gh,b,inspection);return {action:'pr-opened',pr:created.number,issue:b.number};}
   if(pr.merged_at){await closeIssue(gh,b,'completed');return {action:'closed',issue:b.number};}
-  if(!p.autoMerge||!config.mergeEnabled)return {action:'waiting',reason:'PR очаква приемане/сливане.'};
+  if(p.batch.body.risk==='medium'||!p.autoMerge||!config.mergeEnabled)return {action:'waiting',reason:'PR очаква приемане/сливане.'};
   if(!await verifyChecks(gh,pr,inspection.head))return {action:'waiting',reason:'Очакват се успешни задължителни CI проверки на точния кандидат.'};
   const main=await gh(repoPath+'/git/ref/heads/'+project.base);if(main.object?.sha!==b.run.head_sha)return {action:'waiting',reason:'Основният клон е променен. Необходимо е безопасно обновяване/преглед.'};
   // Only an explicitly authorized plan, independent pass, verified PR checks, exact head and base.
@@ -211,9 +223,11 @@ async function tick(gh,status,config,now,fetcher){
   const result=await dispatch(gh,config,status,{...retry.batch,id:attemptId},choice.executor,fetcher);
   return {action:'dispatched',issue:result.number,executor:choice.executor};
  }
- const queued=status.plans.find(p=>p.queueState==='queued');
- if(queued&&status.pilot.canSubmit){const selection=selectExecutor(queued.choice||{mode:'codex',allowPaid:true},status.executors,routing(status,queued.batch,now));if(!selection.executor)return {action:'waiting',reason:selection.reason};await append(gh,config.journal,{type:'dispatch-intent',id:queued.id,executor:selection.executor,reason:selection.reason});const result=await dispatch(gh,config,status,queued.batch,selection.executor,fetcher);return {action:'dispatched',issue:result.number,executor:selection.executor};}
- return {action:'waiting',reason:status.pilot.reason||'Няма одобрени пакети в опашката.'};
+ let waiting=null;
+ for(const queued of status.plans.filter(p=>p.queueState==='queued'&&status.pilot.canSubmit)){
+ if(queued.batch.body.risk==='medium'&&!queued.mediumApproved){waiting||='Необходим е запис на одобрението за среден риск.';continue;}
+ const selection=selectExecutor(queued.choice||{mode:'codex',allowPaid:true},status.executors,routing(status,queued.batch,now));if(!selection.executor){waiting||=selection.reason;continue;}await append(gh,config.journal,{type:'dispatch-intent',id:queued.id,executor:selection.executor,reason:selection.reason});const result=await dispatch(gh,config,status,queued.batch,selection.executor,fetcher);return {action:'dispatched',issue:result.number,executor:selection.executor};}
+ return {action:'waiting',reason:status.pilot.reason||waiting||'Няма одобрени пакети в опашката.'};
 }
 const flag=v=>v==='1';
 // Settings of one project, read only from its own environment variables.
@@ -276,18 +290,20 @@ export function createServer({registry=PROJECTS,env=process.env,plannerKey=proce
     if(path==='/api/tick')return json(200,await tick(gh,status,config,now(),fetcher));
     const b=await readJson(req);
     if(path==='/api/batches'){
-     if(b?.body?.approval!=='execute-approved-batch'||b?.body?.risk!=='low'||!Array.isArray(b.body.paths))throw new Fault(400,'Неодобрен пакет.');
-     let validated;try{validated=makeMultiBatch({id:b.id,name:b.name,tasks:b.body.tasks,paths:b.body.paths.join('\n'),approved:true,constraints:b.body.constraints,maxMinutes:b.body.maxMinutes,policy:project.policy})}catch(err){throw new Fault(400,err.message)}
+     if(b?.body?.approval!=='execute-approved-batch'||!['low','medium'].includes(b?.body?.risk)||!Array.isArray(b.body.paths))throw new Fault(400,'Неодобрен пакет.');
+     let validated;try{validated=makeMultiBatch({id:b.id,name:b.name,tasks:b.body.tasks,paths:b.body.paths.join('\n'),approved:true,constraints:b.body.constraints,maxMinutes:b.body.maxMinutes,policy:project.policy,risk:b.body.risk})}catch(err){throw new Fault(400,err.message)}
+     if(validated.body.risk==='medium'&&(!b.choice||b.mediumApproved!==true))throw new Fault(409,'Необходимо е отделно одобрение на средния риск.');
      // New clients submit a durable approved plan instead of spending a
      // model call on planning. Legacy clients explicitly approved Codex only.
      if(b.choice){
       if(!uuid(validated.id)||!config.journal||!config.enabled||!status.pilot.active)throw new Fault(409,'Няма активен одобрен пилот и постоянен журнал.');
       let choice;try{choice=normalizeChoice(b.choice)}catch(err){throw new Fault(400,err.message)}
+      if(validated.body.risk==='medium'&&(choice.mode==='codex'||choice.allowPaid))throw new Fault(409,'Среден риск: само абонаментен Claude.');
       const previous=status.plans.find(p=>p.id===validated.id);
       if(previous)return json(200,{queued:true,existing:true,number:previous.issue??null});
       uniqueHubTask(status,b);
       await append(gh,journal,{type:'plan',id:validated.id,message:'Ръчно одобрен пакет',reply:'Ръчно одобрен пакет',kind:'plan',batch:validated,...(hubTask(b)?{hubTask:b.hubTask}:{})});
-      await append(gh,journal,{type:'approve',id:validated.id,autoPR:false,autoMerge:false,choice});
+      await append(gh,journal,{type:'approve',id:validated.id,autoPR:false,autoMerge:false,mediumApproved:validated.body.risk==='medium'&&b.mediumApproved===true,choice});
       const updated=await collectFor(id);
       const next=await tick(gh,updated,config,now(),fetcher).catch(e=>({action:'waiting',reason:e.status?e.message:'Следващата операция не е потвърдена.'}));
       return json(201,{queued:true,next,number:next.issue??null});
@@ -318,7 +334,8 @@ export function createServer({registry=PROJECTS,env=process.env,plannerKey=proce
      if(p.queueState!=='draft'||b.approved!==true||!status.pilot.active||!config.enabled)throw new Fault(409,'Няма чернова или пилотът не е разрешен.');
      if(b.autoPR===true&&!config.reviewEnabled||b.autoMerge===true&&(!b.autoPR||!config.mergeEnabled))throw new Fault(409,'Не са разрешени избраните операции.');
      let choice;try{choice=b.choice?normalizeChoice(b.choice):{mode:'codex',allowPaid:true}}catch(err){throw new Fault(400,err.message)}
-     await append(gh,journal,{type:'approve',id:b.id,autoPR:b.autoPR===true,autoMerge:b.autoMerge===true,choice});
+     if(p.batch.body.risk==='medium'&&(b.mediumApproved!==true||choice.mode==='codex'||choice.allowPaid||b.autoMerge===true))throw new Fault(409,'Среден риск: отделно одобрение, само Claude, без автоматично сливане.');
+     await append(gh,journal,{type:'approve',id:b.id,autoPR:b.autoPR===true,autoMerge:b.autoMerge===true,mediumApproved:p.batch.body.risk==='medium'&&b.mediumApproved===true,choice});
      // approval persists even if quota is blocked. Do not spend if no slot.
      const updated=await collectFor(id);
      const next=await tick(gh,updated,config,now(),fetcher).catch(e=>({action:'waiting',reason:e.status?e.message:'Следващата операция не е потвърдена.'}));

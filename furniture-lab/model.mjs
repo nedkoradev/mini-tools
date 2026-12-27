@@ -1,4 +1,4 @@
-export const VERSION='0.1';
+export const VERSION='0.1.1';
 export const SOURCE='https://publications.blum.com/2022/catalogue/en/419/';
 export const LENGTHS=[250,270,300,320,350,380,400,420,450,480,500,520,550,600];
 export const DEFAULTS={w:600,h:761,d:555,t:18,boxT:16,back:8,n:3,nl:500,bodyColor:'#b9ad9a',drawerColor:'#e7d4b8',frontColor:'#ece9e3'};

@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="bg">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>NED-IQ Furniture Lab v0.1.1</title><link rel="stylesheet" href="lab.css"><script type="importmap">{"imports":{"three":"../transport-optimizer/vendor/three.module.min.js"}}</script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>NED-IQ Furniture Lab v0.1.2</title><link rel="stylesheet" href="lab.css?v=0.1.2"><script type="importmap">{"imports":{"three":"../transport-optimizer/vendor/three.module.min.js"}}</script></head>
 <body>
-<header><a href="../" class="back">← Mini Tools</a><div><h1>NED-IQ Furniture Lab <span>v0.1.1</span></h1><p>Параметрични конструкции · Blum MOVENTO 760H</p></div><a class="source" href="https://publications.blum.com/2022/catalogue/en/419/" target="_blank" rel="noopener">Технически източник ↗</a></header>
+<header><a href="../" class="back">← Mini Tools</a><div><h1>NED-IQ Furniture Lab <span>v0.1.2</span></h1><p>Параметрични конструкции · Blum MOVENTO 760H</p></div><a class="source" href="https://publications.blum.com/2022/catalogue/en/419/" target="_blank" rel="noopener">Технически източник ↗</a></header>
 <main>
 <aside class="card settings">
 <h2>Нов шкаф</h2><form id="form">
@@ -19,5 +19,5 @@
 <div class="lower"><section class="card structure"><h2>Структура</h2><p class="hint">Избери група или детайл. Разгрупирането освобождава само едно ниво.</p><div id="tree"></div></section><section class="card props"><h2>Свойства</h2><div id="props"></div><div class="fields" id="move"><label>X (mm)<input type="number" id="mx" step="1"></label><label>Y (mm)<input type="number" id="my" step="1"></label><label>Z (mm)<input type="number" id="mz" step="1"></label></div><button id="applyMove" class="wide">Премести</button><p class="hint">X – ширина, Y – височина, Z – към теб.</p><button id="export" class="wide">Запази JSON</button><label class="file">Отвори JSON<input type="file" id="import" accept=".json,application/json"></label></section></div>
 <section class="card reports"><div class="report-header"><h2>Справки</h2><button id="csv">Разкрой CSV</button></div><div class="table-wrap"><table><thead><tr><th>Детайл</th><th>A (mm)</th><th>B (mm)</th><th>Деб. (mm)</th><th>Материал</th><th>Кант</th></tr></thead><tbody id="cut"></tbody></table></div><h3>Обков</h3><div id="bom"></div></section>
 </section>
-</main><script type="module" src="app.mjs"></script>
+</main><script type="module" src="app.mjs?v=0.1.2"></script>
 </body></html>

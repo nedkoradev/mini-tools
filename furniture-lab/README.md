@@ -1,4 +1,4 @@
-# NED-IQ Furniture Lab v0.1.1
+# NED-IQ Furniture Lab v0.1.2
 
 Самостоятелен браузърен експеримент в mini-tools. Използва съществуващата локална Three.js / OrbitControls библиотека на Transport Lab; при недостъпен WebGL използва интерактивна Canvas 3D проекция; няма нови облачни услуги или зависимости от NED-IQ production.
 
